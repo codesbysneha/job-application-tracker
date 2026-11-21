@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
 public enum ApplicationStatus {
 
     APPLIED("Applied"),
+    ASSESSMENT("Assessment"),
     INTERVIEW("Interview"),
     OFFERED("Offered"),
     REJECTED("Rejected"),
@@ -40,7 +41,7 @@ public enum ApplicationStatus {
         }
 
         throw new IllegalArgumentException(
-                "Invalid status. Allowed values: Applied, Interview, Offered, Rejected, Withdrawn"
+                "Invalid status. Allowed values: Applied, Assessment, Interview, Offered, Rejected, Withdrawn"
         );
     }
 }
