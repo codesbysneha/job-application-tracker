@@ -230,6 +230,11 @@ public class JobApplicationController {
 
         Sort sort = Sort.by(sortDirection, sortBy);
 
+// Use ID as a secondary sort field for stable pagination.
+        if (!"id".equals(sortBy)) {
+            sort = sort.and(Sort.by(Sort.Direction.ASC, "id"));
+        }
+
         return PageRequest.of(page, size, sort);
     }
 }

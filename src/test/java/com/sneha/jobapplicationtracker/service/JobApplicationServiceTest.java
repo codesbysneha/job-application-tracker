@@ -253,6 +253,9 @@ class JobApplicationServiceTest {
         when(jobApplicationRepository.countByStatus(
                 ApplicationStatus.APPLIED
         )).thenReturn(2L);
+        when(jobApplicationRepository.countByStatus(
+                ApplicationStatus.ASSESSMENT
+        )).thenReturn(1L);
 
         when(jobApplicationRepository.countByStatus(
                 ApplicationStatus.INTERVIEW

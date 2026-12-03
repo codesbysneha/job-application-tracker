@@ -1,6 +1,7 @@
 
 package com.sneha.jobapplicationtracker.controller;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import com.sneha.jobapplicationtracker.dto.JobApplicationResponse;
 import com.sneha.jobapplicationtracker.dto.PageResponse;
 import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
@@ -226,6 +227,7 @@ class JobApplicationControllerTest {
         Map<String, Long> statistics = Map.of(
                 "totalApplications", 4L,
                 "applied", 2L,
+                "assessment", 1L,
                 "interviews", 2L,
                 "offers", 0L,
                 "rejected", 0L,
@@ -240,7 +242,8 @@ class JobApplicationControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalApplications").value(4))
                 .andExpect(jsonPath("$.applied").value(2))
-                .andExpect(jsonPath("$.interviews").value(2));
+                .andExpect(jsonPath("$.interviews").value(2))
+                .andExpect(jsonPath("$.assessment").value(1));
     }
 
 
@@ -301,6 +304,14 @@ class JobApplicationControllerTest {
                         .param("sortBy", "unknown"))
 
                 .andExpect(status().isBadRequest());
+    }
+
+    // TEST 14: UNSUPPORTED HTTP METHOD - 405
+    @Test
+    void shouldReturn405ForUnsupportedMethod() throws Exception {
+
+        mockMvc.perform(patch("/api/applications/1"))
+                .andExpect(status().isMethodNotAllowed());
     }
 
 

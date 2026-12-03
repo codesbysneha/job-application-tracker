@@ -1,6 +1,6 @@
 
 import { useEffect, useRef } from "react";
-import { STATUSES } from "../data/constants";
+import { STATUSES,getLocalDate } from "../data/constants";
 
 export default function ApplicationModal({
                                              isOpen,
@@ -9,6 +9,8 @@ export default function ApplicationModal({
                                              setForm,
                                              onClose,
                                              onSubmit,
+                                             error,
+                                             isSaving,
                                          }) {
     const firstInputRef = useRef(null);
 
@@ -133,6 +135,7 @@ export default function ApplicationModal({
                                 type="date"
                                 value={form.dateApplied}
                                 onChange={handleChange}
+                                max={getLocalDate()}
                                 required
                             />
                         </div>
@@ -192,6 +195,11 @@ export default function ApplicationModal({
                         </div>
                     </div>
 
+                    {error && (
+                        <p className="error-message" role="alert">
+                            {error}
+                        </p>
+                    )}
                     <div className="modal-actions">
                         <button
                             type="button"
@@ -201,8 +209,16 @@ export default function ApplicationModal({
                             Cancel
                         </button>
 
-                        <button type="submit" className="primary-button">
-                            {isEditing ? "Save Changes" : "Add Application"}
+                        <button
+                            type="submit"
+                            className="primary-button"
+                            disabled={isSaving}
+                        >
+                            {isSaving
+                                ? "Saving..."
+                                : isEditing
+                                    ? "Save Changes"
+                                    : "Add Application"}
                         </button>
                     </div>
                 </form>

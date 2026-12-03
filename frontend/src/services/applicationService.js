@@ -1,5 +1,17 @@
 
-const API_BASE_URL = "http://localhost:8080/api/applications";
+const API_BASE_URL =
+    import.meta.env.VITE_API_URL || "http://localhost:8080/api/applications";
+
+// Wrap fetch so network failures show a clear message.
+async function request(url, options) {
+    try {
+        return await fetch(url, options);
+    } catch {
+        throw new Error(
+            "Could not connect to the server. Please check that the backend is running."
+        );
+    }
+}
 
 // Convert backend data into the frontend's format.
 function mapApplication(application) {
@@ -8,7 +20,6 @@ function mapApplication(application) {
         company: application.companyName,
         role: application.jobTitle,
         dateApplied: application.appliedDate,
-        status: application.status === "Offered" ? "Offer" : application.status,
     };
 }
 
@@ -26,7 +37,7 @@ function mapToBackend(application) {
             application.salary === undefined
                 ? null
                 : Number(application.salary),
-        status: application.status === "Offer" ? "Offered" : application.status,
+        status: application.status,
         jobUrl: application.jobUrl || "",
         notes: application.notes || "",
     };
@@ -39,11 +50,33 @@ async function handleResponse(response, action) {
 
         try {
             const errorData = await response.json();
-            message =
-                errorData.message ||
-                errorData.error ||
-                errorData.detail ||
-                message;
+
+            if (typeof errorData.message === "string") {
+                message = errorData.message;
+            } else if (typeof errorData.detail === "string") {
+                message = errorData.detail;
+            } else if (
+                errorData.errors &&
+                typeof errorData.errors === "object"
+            ) {
+                message = Object.entries(errorData.errors)
+                    .map(([field, error]) => `${field}: ${error}`)
+                    .join(", ");
+            } else {
+                const fieldErrors = Object.entries(errorData)
+                    .filter(
+                        ([key, value]) =>
+                            !["timestamp", "status", "error", "path"].includes(key) &&
+                            typeof value === "string"
+                    )
+                    .map(([field, error]) => `${field}: ${error}`);
+
+                if (fieldErrors.length > 0) {
+                    message = fieldErrors.join(", ");
+                } else if (typeof errorData.error === "string") {
+                    message = errorData.error;
+                }
+            }
         } catch {
             // Keep the default error message.
         }
@@ -60,7 +93,7 @@ async function handleResponse(response, action) {
 
 // GET all applications
 export async function getAllApplications() {
-    const response = await fetch(API_BASE_URL);
+    const response = await request(API_BASE_URL);
 
     const data = await handleResponse(response, "Fetching applications");
 
@@ -73,7 +106,7 @@ export async function getAllApplications() {
 
 // POST create application
 export async function createApplication(application) {
-    const response = await fetch(API_BASE_URL, {
+    const response = await request(API_BASE_URL, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -88,7 +121,7 @@ export async function createApplication(application) {
 
 // PUT update application
 export async function updateApplication(id, application) {
-    const response = await fetch(`${API_BASE_URL}/${id}`, {
+    const response = await request(`${API_BASE_URL}/${id}`, {
         method: "PUT",
         headers: {
             "Content-Type": "application/json",
@@ -103,7 +136,7 @@ export async function updateApplication(id, application) {
 
 // DELETE application
 export async function deleteApplication(id) {
-    const response = await fetch(`${API_BASE_URL}/${id}`, {
+    const response = await request(`${API_BASE_URL}/${id}`, {
         method: "DELETE",
     });
 

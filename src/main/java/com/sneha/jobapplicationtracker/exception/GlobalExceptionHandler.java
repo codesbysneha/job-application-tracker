@@ -1,12 +1,12 @@
 
 package com.sneha.jobapplicationtracker.exception;
 
+import org.springframework.web.ErrorResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -27,19 +27,23 @@ public class GlobalExceptionHandler {
 
     // HANDLE VALIDATION ERRORS
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> handleValidationErrors(
+    public ResponseEntity<Map<String, Object>> handleValidationErrors(
             MethodArgumentNotValidException exception) {
 
-        Map<String, String> errors = new LinkedHashMap<>();
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
 
         exception.getBindingResult().getFieldErrors().forEach(error ->
-                errors.put(
+                fieldErrors.put(
                         error.getField(),
                         error.getDefaultMessage()
                 )
         );
 
-        return ResponseEntity.badRequest().body(errors);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("error", "Validation failed");
+        response.put("errors", fieldErrors);
+
+        return ResponseEntity.badRequest().body(response);
     }
 
     // HANDLE INVALID JSON, DATE AND ENUM VALUES
@@ -87,14 +91,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(error);
     }
 
-    // HANDLE INVALID STATUS OR OTHER ILLEGAL ARGUMENTS
+    // HANDLE INVALID ARGUMENTS
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleIllegalArgument(
             IllegalArgumentException exception) {
 
         Map<String, String> error = new LinkedHashMap<>();
 
-        error.put("error", exception.getMessage());
+        error.put(
+                "error",
+                exception.getMessage() != null
+                        ? exception.getMessage()
+                        : "Invalid request."
+        );
 
         return ResponseEntity.badRequest().body(error);
     }
@@ -104,9 +113,22 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleGeneralException(
             Exception exception) {
 
-        logger.error("Unexpected application error", exception);
-
         Map<String, String> error = new LinkedHashMap<>();
+
+        // Preserve Spring's original HTTP error status.
+        if (exception instanceof ErrorResponse errorResponse) {
+
+            String detail = errorResponse.getBody().getDetail();
+
+            error.put("error", detail != null ? detail : "Request failed.");
+
+            return ResponseEntity
+                    .status(errorResponse.getStatusCode())
+                    .body(error);
+        }
+
+        // Log genuine unexpected application errors.
+        logger.error("Unexpected application error", exception);
 
         error.put(
                 "error",

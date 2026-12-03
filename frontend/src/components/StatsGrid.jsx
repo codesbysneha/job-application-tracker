@@ -35,11 +35,13 @@ export default function StatsGrid({ applications }) {
         ).length,
 
         offers: applications.filter(
-            (application) => application.status === "Offer"
+            (application) => application.status === "Offered"
         ).length,
 
         responses: applications.filter(
-            (application) => application.status !== "Applied"
+            (application) =>
+                application.status !== "Applied" &&
+                application.status !== "Withdrawn"
         ).length,
     };
 
@@ -50,8 +52,8 @@ export default function StatsGrid({ applications }) {
                     <div className="stat-card-top">
                         <span className="stat-label">{stat.label}</span>
                         <span className="stat-icon" aria-hidden="true">
-              {stat.icon}
-            </span>
+                            {stat.icon}
+                        </span>
                     </div>
 
                     <div className="stat-value">{stats[stat.key]}</div>

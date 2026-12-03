@@ -109,8 +109,8 @@ export default function ApplicationsTable({
 
                                 <td>
                                     <select
-                                        className={`status-select status-${application.status.toLowerCase()}`}
-                                        value={application.status}
+                                        className={`status-select status-${(application.status || "Applied").toLowerCase()}`}
+                                        value={application.status || "Applied"}
                                         aria-label={`Change status for ${application.company}`}
                                         onChange={(event) =>
                                             onStatusChange(application.id, event.target.value)

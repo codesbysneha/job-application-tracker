@@ -22,6 +22,8 @@ export default function App() {
   const [applications, setApplications] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -55,8 +57,21 @@ export default function App() {
     loadApplications();
   }, [refreshApplications]);
 
+  // Auto-dismiss the success toast after 3 seconds.
+  useEffect(() => {
+    if (!successMessage) return;
+
+    const timer = window.setTimeout(
+        () => setSuccessMessage(""),
+        3000
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [successMessage]);
+
   const closeModal = useCallback(() => {
     setIsModalOpen(false);
+    setError("");
   }, []);
 
   const openAddModal = () => {
@@ -72,6 +87,9 @@ export default function App() {
     setForm({
       ...getEmptyForm(),
       ...application,
+      location: application.location ?? "",
+      jobUrl: application.jobUrl ?? "",
+      notes: application.notes ?? "",
       salary:
           application.salary === null ||
           application.salary === undefined
@@ -87,7 +105,10 @@ export default function App() {
   const handleSaveApplication = async (event) => {
     event.preventDefault();
 
+    if (isSaving) return;
+
     setError("");
+    setIsSaving(true);
 
     const applicationData = {
       ...form,
@@ -107,14 +128,33 @@ export default function App() {
       } else {
         await createApplication(applicationData);
       }
-
-      await refreshApplications();
-      closeModal();
-      setEditingId(null);
-      setForm(getEmptyForm());
     } catch (error) {
       console.error("Could not save application:", error);
       setError(error.message || "Could not save application.");
+      return;
+    } finally {
+      setIsSaving(false);
+    }
+
+    // The backend save succeeded.
+    setSuccessMessage(
+        editingId !== null
+            ? "Application updated successfully!"
+            : "Application added successfully!"
+    );
+
+    closeModal();
+    setEditingId(null);
+    setForm(getEmptyForm());
+
+    // Refresh separately so a refresh error isn't mistaken for a save error.
+    try {
+      await refreshApplications();
+    } catch (error) {
+      console.error("Application saved, but refresh failed:", error);
+      setError(
+          "Your application was saved, but the list could not be refreshed. Please reload the page."
+      );
     }
   };
 
@@ -134,11 +174,22 @@ export default function App() {
           newStatus,
           application
       );
-
-      await refreshApplications();
     } catch (error) {
       console.error("Could not update application status:", error);
       setError(error.message || "Could not update application status.");
+      return;
+    }
+
+    // The status update succeeded.
+    setSuccessMessage("Application status updated successfully!");
+
+    try {
+      await refreshApplications();
+    } catch (error) {
+      console.error("Status updated, but refresh failed:", error);
+      setError(
+          "Your status was updated, but the list could not be refreshed. Please reload the page."
+      );
     }
   };
 
@@ -160,10 +211,22 @@ export default function App() {
 
     try {
       await deleteApplication(id);
-      await refreshApplications();
     } catch (error) {
       console.error("Could not delete application:", error);
       setError(error.message || "Could not delete application.");
+      return;
+    }
+
+    // The backend deletion succeeded.
+    setSuccessMessage("Application deleted successfully!");
+
+    try {
+      await refreshApplications();
+    } catch (error) {
+      console.error("Application deleted, but refresh failed:", error);
+      setError(
+          "Your application was deleted, but the list could not be refreshed. Please reload the page."
+      );
     }
   };
 
@@ -294,12 +357,32 @@ export default function App() {
             </div>
           </div>
 
-          {isLoading && <p>Loading your applications...</p>}
+          {isLoading && (
+              <div className="loading-state" role="status">
+                <div className="loading-spinner"></div>
+                <p>Loading your applications...</p>
+              </div>
+          )}
 
-          {error && (
+          {error && !isModalOpen &&(
               <p className="error-message" role="alert">
                 {error}
               </p>
+          )}
+
+          {successMessage && (
+              <div className="success-toast" role="status">
+                <span className="success-toast-icon">✓</span>
+                <span>{successMessage}</span>
+                <button
+                    type="button"
+                    className="toast-close"
+                    onClick={() => setSuccessMessage("")}
+                    aria-label="Dismiss notification"
+                >
+                  ×
+                </button>
+              </div>
           )}
 
           {!isLoading && (
@@ -334,6 +417,8 @@ export default function App() {
             setForm={setForm}
             onClose={closeModal}
             onSubmit={handleSaveApplication}
+            error={error}
+            isSaving={isSaving}
         />
       </div>
   );

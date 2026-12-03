@@ -82,6 +82,13 @@
 			<scope>test</scope>
 		</dependency>
 
+		<!-- IN-MEMORY DATABASE FOR TESTS -->
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>test</scope>
+		</dependency>
+
 	</dependencies>
 
 	<build>

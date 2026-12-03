@@ -3,6 +3,7 @@ package com.sneha.jobapplicationtracker.entity;
 
 import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
 
+import jakarta.validation.constraints.Digits;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -52,6 +53,11 @@ public class JobApplication {
     private String jobUrl;
 
     @DecimalMin(value = "0.0", message = "Salary cannot be negative")
+    @Digits(
+            integer = 15,
+            fraction = 2,
+            message = "Salary can have at most 15 integer digits and 2 decimal places"
+    )
     private BigDecimal salary;
 
     @Size(max = 2000, message = "Notes cannot exceed 2000 characters")

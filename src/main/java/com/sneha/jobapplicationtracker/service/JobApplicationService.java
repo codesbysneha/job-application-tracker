@@ -168,6 +168,10 @@ public class JobApplicationService {
                 "applied",
                 getApplicationsCountByStatus(ApplicationStatus.APPLIED)
         );
+        statistics.put(
+                "assessment",
+                getApplicationsCountByStatus(ApplicationStatus.ASSESSMENT)
+        );
 
         statistics.put(
                 "interviews",
