@@ -1,5 +1,5 @@
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;750;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap");
 
 /* =========================
    GLOBAL DESIGN VARIABLES
@@ -15,7 +15,7 @@
   --surface-soft: #f8f8fc;
 
   --text: #28263b;
-  --muted: #858397;
+  --muted: #6b6980;
 
   --border: #ecebf2;
 
@@ -93,6 +93,7 @@ button:disabled {
 #root {
   min-height: 100vh;
 }
+
 /* =========================
    BUTTON INTERACTION POLISH
 ========================= */

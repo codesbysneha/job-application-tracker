@@ -15,6 +15,9 @@ import jakarta.validation.constraints.PastOrPresent;
 import java.time.LocalDate;
 import java.math.BigDecimal;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "job_applications")
 public class JobApplication {
@@ -62,6 +65,8 @@ public class JobApplication {
 
     @Size(max = 2000, message = "Notes cannot exceed 2000 characters")
     private String notes;
+    @OneToMany(mappedBy = "application", cascade = CascadeType.REMOVE)
+    private List<Interview> interviews = new ArrayList<>();
 
     // Getters and Setters
 

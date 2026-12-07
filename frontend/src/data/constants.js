@@ -1,3 +1,4 @@
+
 export const STATUSES = [
     "Applied",
     "Assessment",
@@ -6,6 +7,32 @@ export const STATUSES = [
     "Rejected",
     "Withdrawn",
 ];
+
+export const JOB_TYPES = [
+    "Full-time",
+    "Part-time",
+    "Internship",
+    "Contract",
+    "Freelance",
+];
+
+export const INTERVIEW_ROUNDS = [
+    { value: "HR_SCREEN", label: "HR Screen" },
+    { value: "TECHNICAL", label: "Technical" },
+    { value: "MANAGERIAL", label: "Managerial" },
+    { value: "HR", label: "HR" },
+    { value: "FINAL", label: "Final" },
+    { value: "OTHER", label: "Other" },
+];
+
+export const INTERVIEW_MODES = [
+    { value: "ONLINE", label: "Online" },
+    { value: "ONSITE", label: "Onsite" },
+    { value: "PHONE", label: "Phone" },
+];
+
+export const getLabel = (list, value) =>
+    list.find((item) => item.value === value)?.label ?? "—";
 
 export function getLocalDate(daysAgo = 0) {
     const date = new Date();
@@ -23,6 +50,7 @@ export function getEmptyForm() {
         company: "",
         role: "",
         location: "",
+        jobType: "",
         dateApplied: getLocalDate(),
         salary: "",
         status: "Applied",

@@ -19,7 +19,7 @@ export default function ApplicationsTable({
         <section className="applications-card" id="applications-section">
             <div className="applications-heading">
                 <div>
-                    <h2>Recent Applications</h2>
+                    <h2>All Applications</h2>
                     <p>Keep track of your job search progress.</p>
                 </div>
 
@@ -99,7 +99,15 @@ export default function ApplicationsTable({
                                 <td>
                                     <div className="company-cell">
                                         <strong>{application.company}</strong>
-                                        <span>{application.role}</span>
+                                        <span>
+                                                {[
+                                                    application.role,
+                                                    application.jobType,
+                                                    application.location,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(" · ")}
+                                            </span>
                                     </div>
                                 </td>
 
@@ -109,11 +117,16 @@ export default function ApplicationsTable({
 
                                 <td>
                                     <select
-                                        className={`status-select status-${(application.status || "Applied").toLowerCase()}`}
+                                        className={`status-select status-${(
+                                            application.status || "Applied"
+                                        ).toLowerCase()}`}
                                         value={application.status || "Applied"}
                                         aria-label={`Change status for ${application.company}`}
                                         onChange={(event) =>
-                                            onStatusChange(application.id, event.target.value)
+                                            onStatusChange(
+                                                application.id,
+                                                event.target.value
+                                            )
                                         }
                                     >
                                         {STATUSES.map((status) => (

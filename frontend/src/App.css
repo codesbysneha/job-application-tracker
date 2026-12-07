@@ -1192,3 +1192,57 @@ html,
 body {
   overflow-x: clip;
 }
+
+
+/* =========================
+   ERROR STATE ACTION
+========================= */
+
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.retry-button {
+  padding: 10px 16px;
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  background: var(--primary);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.retry-button:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+}
+
+/* =========================
+   INTERVIEW DATE BADGES
+========================= */
+
+.interview-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 4px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.interview-badge.upcoming {
+  background: #e5f0ff;
+  color: #2761b0;
+}
+
+.interview-badge.completed {
+  background: #e3f6eb;
+  color: #25814b;
+}
