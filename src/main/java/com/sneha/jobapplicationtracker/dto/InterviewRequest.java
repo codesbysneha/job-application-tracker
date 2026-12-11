@@ -1,7 +1,9 @@
+
 package com.sneha.jobapplicationtracker.dto;
 
 import com.sneha.jobapplicationtracker.enums.InterviewMode;
 import com.sneha.jobapplicationtracker.enums.InterviewRound;
+import com.sneha.jobapplicationtracker.enums.InterviewStatus;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -24,7 +26,10 @@ public class InterviewRequest {
     @NotNull(message = "Interview date and time are required")
     private LocalDateTime scheduledAt;
 
-    @Size(max = 2000, message = "Notes cannot exceed 2000 characters")
+    // Optional for backwards compatibility; updates preserve the current status when omitted.
+    private InterviewStatus status;
+
+    @Size(max = 300, message = "Notes cannot exceed 300 characters")
     private String notes;
 
     public Long getApplicationId() {
@@ -57,6 +62,14 @@ public class InterviewRequest {
 
     public void setScheduledAt(LocalDateTime scheduledAt) {
         this.scheduledAt = scheduledAt;
+    }
+
+    public InterviewStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(InterviewStatus status) {
+        this.status = status;
     }
 
     public String getNotes() {

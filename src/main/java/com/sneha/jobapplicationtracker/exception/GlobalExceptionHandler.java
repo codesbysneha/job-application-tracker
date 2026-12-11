@@ -55,7 +55,7 @@ public class GlobalExceptionHandler {
 
         error.put(
                 "error",
-                "Invalid request body. Check your JSON format, date format, and status values."
+                "Invalid request body. Check your JSON format, dates and enum values."
         );
 
         return ResponseEntity.badRequest().body(error);
@@ -91,19 +91,24 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(error);
     }
 
-    // HANDLE INVALID ARGUMENTS
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleIllegalArgument(
-            IllegalArgumentException exception) {
+    // HANDLE MISSING RECORDS
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleNotFound(
+            ResourceNotFoundException exception) {
 
         Map<String, String> error = new LinkedHashMap<>();
+        error.put("error", exception.getMessage());
 
-        error.put(
-                "error",
-                exception.getMessage() != null
-                        ? exception.getMessage()
-                        : "Invalid request."
-        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+
+    // HANDLE INVALID REQUESTS
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<Map<String, String>> handleBadRequest(
+            BadRequestException exception) {
+
+        Map<String, String> error = new LinkedHashMap<>();
+        error.put("error", exception.getMessage());
 
         return ResponseEntity.badRequest().body(error);
     }

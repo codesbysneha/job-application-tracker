@@ -6,6 +6,7 @@ import com.sneha.jobapplicationtracker.dto.JobApplicationResponse;
 import com.sneha.jobapplicationtracker.dto.PageResponse;
 
 import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
+import com.sneha.jobapplicationtracker.exception.BadRequestException;
 import com.sneha.jobapplicationtracker.service.JobApplicationService;
 
 import jakarta.validation.Valid;
@@ -161,9 +162,9 @@ public class JobApplicationController {
     public ResponseEntity<JobApplicationResponse> getApplicationById(
             @PathVariable Long id) {
 
-        return jobApplicationService.getApplicationById(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(
+                jobApplicationService.getApplicationById(id)
+        );
     }
 
     // UPDATE
@@ -172,10 +173,9 @@ public class JobApplicationController {
             @PathVariable Long id,
             @Valid @RequestBody JobApplicationRequest request) {
 
-        return jobApplicationService
-                .updateJobApplication(id, request)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(
+                jobApplicationService.updateJobApplication(id, request)
+        );
     }
 
     // DELETE
@@ -183,13 +183,9 @@ public class JobApplicationController {
     public ResponseEntity<Void> deleteApplication(
             @PathVariable Long id) {
 
-        boolean deleted = jobApplicationService.deleteApplication(id);
+        jobApplicationService.deleteApplication(id);
 
-        if (deleted) {
-            return ResponseEntity.noContent().build();
-        }
-
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.noContent().build();
     }
 
     // CREATE PAGEABLE OBJECT
@@ -197,19 +193,19 @@ public class JobApplicationController {
             int page, int size, String sortBy, String direction) {
 
         if (page < 0) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                     "Page number cannot be negative"
             );
         }
 
         if (size < 1 || size > 100) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                     "Page size must be between 1 and 100"
             );
         }
 
         if (!ALLOWED_SORT_FIELDS.contains(sortBy)) {
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                     "Invalid sort field. Allowed fields: "
                             + ALLOWED_SORT_FIELDS
             );
@@ -218,7 +214,7 @@ public class JobApplicationController {
         if (!"asc".equalsIgnoreCase(direction)
                 && !"desc".equalsIgnoreCase(direction)) {
 
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                     "Sort direction must be either asc or desc"
             );
         }
@@ -230,7 +226,7 @@ public class JobApplicationController {
 
         Sort sort = Sort.by(sortDirection, sortBy);
 
-// Use ID as a secondary sort field for stable pagination.
+        // Use ID as a secondary sort field for stable pagination.
         if (!"id".equals(sortBy)) {
             sort = sort.and(Sort.by(Sort.Direction.ASC, "id"));
         }

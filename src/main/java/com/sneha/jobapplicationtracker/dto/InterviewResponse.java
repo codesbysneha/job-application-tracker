@@ -2,6 +2,7 @@ package com.sneha.jobapplicationtracker.dto;
 
 import com.sneha.jobapplicationtracker.enums.InterviewMode;
 import com.sneha.jobapplicationtracker.enums.InterviewRound;
+import com.sneha.jobapplicationtracker.enums.InterviewStatus;
 
 import java.time.LocalDateTime;
 
@@ -14,6 +15,7 @@ public class InterviewResponse {
     private InterviewRound round;
     private InterviewMode mode;
     private LocalDateTime scheduledAt;
+    private InterviewStatus status;
     private String notes;
 
     public InterviewResponse(
@@ -24,6 +26,7 @@ public class InterviewResponse {
             InterviewRound round,
             InterviewMode mode,
             LocalDateTime scheduledAt,
+            InterviewStatus status,
             String notes
     ) {
         this.id = id;
@@ -33,6 +36,7 @@ public class InterviewResponse {
         this.round = round;
         this.mode = mode;
         this.scheduledAt = scheduledAt;
+        this.status = status;
         this.notes = notes;
     }
 
@@ -62,6 +66,10 @@ public class InterviewResponse {
 
     public LocalDateTime getScheduledAt() {
         return scheduledAt;
+    }
+
+    public InterviewStatus getStatus() {
+        return status;
     }
 
     public String getNotes() {

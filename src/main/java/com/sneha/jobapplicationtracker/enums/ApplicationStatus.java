@@ -3,6 +3,7 @@ package com.sneha.jobapplicationtracker.enums;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
+import com.sneha.jobapplicationtracker.exception.BadRequestException;
 
 public enum ApplicationStatus {
 
@@ -40,7 +41,7 @@ public enum ApplicationStatus {
             }
         }
 
-        throw new IllegalArgumentException(
+        throw new BadRequestException(
                 "Invalid status. Allowed values: Applied, Assessment, Interview, Offered, Rejected, Withdrawn"
         );
     }

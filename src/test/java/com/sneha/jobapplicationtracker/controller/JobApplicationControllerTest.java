@@ -2,10 +2,12 @@
 package com.sneha.jobapplicationtracker.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+
 import com.sneha.jobapplicationtracker.dto.JobApplicationResponse;
 import com.sneha.jobapplicationtracker.dto.PageResponse;
 import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
 import com.sneha.jobapplicationtracker.exception.GlobalExceptionHandler;
+import com.sneha.jobapplicationtracker.exception.ResourceNotFoundException;
 import com.sneha.jobapplicationtracker.service.JobApplicationService;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -29,9 +31,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -109,9 +111,9 @@ class JobApplicationControllerTest {
     void shouldGetApplicationById() throws Exception {
 
         when(jobApplicationService.getApplicationById(1L))
-                .thenReturn(Optional.of(
+                .thenReturn(
                         createResponse(1L, ApplicationStatus.APPLIED)
-                ));
+                );
 
         mockMvc.perform(get("/api/applications/1"))
 
@@ -126,11 +128,15 @@ class JobApplicationControllerTest {
     void shouldReturn404WhenApplicationDoesNotExist() throws Exception {
 
         when(jobApplicationService.getApplicationById(99L))
-                .thenReturn(Optional.empty());
+                .thenThrow(new ResourceNotFoundException(
+                        "Application not found with ID: 99"
+                ));
 
         mockMvc.perform(get("/api/applications/99"))
 
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error")
+                        .value("Application not found with ID: 99"));
     }
 
 
@@ -144,7 +150,7 @@ class JobApplicationControllerTest {
         when(jobApplicationService.updateJobApplication(
                 eq(1L),
                 any(com.sneha.jobapplicationtracker.dto.JobApplicationRequest.class)
-        )).thenReturn(Optional.of(response));
+        )).thenReturn(response);
 
         mockMvc.perform(put("/api/applications/1")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -160,8 +166,8 @@ class JobApplicationControllerTest {
     @Test
     void shouldDeleteApplication() throws Exception {
 
-        when(jobApplicationService.deleteApplication(1L))
-                .thenReturn(true);
+        doNothing().when(jobApplicationService)
+                .deleteApplication(1L);
 
         mockMvc.perform(delete("/api/applications/1"))
 
@@ -176,12 +182,15 @@ class JobApplicationControllerTest {
     void shouldReturn404WhenDeletingMissingApplication()
             throws Exception {
 
-        when(jobApplicationService.deleteApplication(99L))
-                .thenReturn(false);
+        doThrow(new ResourceNotFoundException(
+                "Application not found with ID: 99"
+        )).when(jobApplicationService).deleteApplication(99L);
 
         mockMvc.perform(delete("/api/applications/99"))
 
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error")
+                        .value("Application not found with ID: 99"));
     }
 
 
@@ -220,7 +229,20 @@ class JobApplicationControllerTest {
     }
 
 
-    // TEST 10: DASHBOARD STATISTICS - 200 OK
+    // TEST 10: INVALID STATUS - 400 BAD REQUEST
+    @Test
+    void shouldRejectInvalidStatus() throws Exception {
+
+        mockMvc.perform(get("/api/applications/filter")
+                        .param("status", "Banana"))
+
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error")
+                        .value("Invalid status. Allowed values: Applied, Assessment, Interview, Offered, Rejected, Withdrawn"));
+    }
+
+
+    // TEST 11: DASHBOARD STATISTICS - 200 OK
     @Test
     void shouldGetDashboardStatistics() throws Exception {
 
@@ -247,7 +269,7 @@ class JobApplicationControllerTest {
     }
 
 
-    // TEST 11: PAGINATION - 200 OK
+    // TEST 12: PAGINATION - 200 OK
     @Test
     void shouldGetPaginatedApplications() throws Exception {
 
@@ -280,7 +302,7 @@ class JobApplicationControllerTest {
     }
 
 
-    // TEST 12: INVALID PAGE SIZE - 400 BAD REQUEST
+    // TEST 13: INVALID PAGE SIZE - 400 BAD REQUEST
     @Test
     void shouldRejectInvalidPageSize() throws Exception {
 
@@ -294,7 +316,7 @@ class JobApplicationControllerTest {
     }
 
 
-    // TEST 13: INVALID SORT FIELD - 400 BAD REQUEST
+    // TEST 14: INVALID SORT FIELD - 400 BAD REQUEST
     @Test
     void shouldRejectInvalidSortField() throws Exception {
 
@@ -306,7 +328,8 @@ class JobApplicationControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    // TEST 14: UNSUPPORTED HTTP METHOD - 405
+
+    // TEST 15: UNSUPPORTED HTTP METHOD - 405
     @Test
     void shouldReturn405ForUnsupportedMethod() throws Exception {
 

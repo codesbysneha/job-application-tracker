@@ -31,6 +31,14 @@ export const INTERVIEW_MODES = [
     { value: "PHONE", label: "Phone" },
 ];
 
+export const INTERVIEW_STATUSES = [
+    { value: "SCHEDULED", label: "Scheduled" },
+    { value: "COMPLETED", label: "Completed" },
+    { value: "POSTPONED", label: "Postponed" },
+    { value: "MISSED", label: "Missed" },
+    { value: "CANCELLED", label: "Cancelled" },
+];
+
 export const getLabel = (list, value) =>
     list.find((item) => item.value === value)?.label ?? "—";
 

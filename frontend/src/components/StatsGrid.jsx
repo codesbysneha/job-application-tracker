@@ -8,9 +8,9 @@ const statDefinitions = [
     },
     {
         key: "interviews",
-        label: "Interviews",
+        label: "Reached Interview Stage",
         icon: "◷",
-        description: "Applications in interview stage",
+        description: "Applications in interview or offer stage",
     },
     {
         key: "offers",
@@ -31,7 +31,9 @@ export default function StatsGrid({ applications }) {
         total: applications.length,
 
         interviews: applications.filter(
-            (application) => application.status === "Interview"
+            (application) =>
+                application.status === "Interview" ||
+                application.status === "Offered"
         ).length,
 
         offers: applications.filter(

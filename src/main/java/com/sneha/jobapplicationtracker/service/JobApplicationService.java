@@ -7,6 +7,7 @@ import com.sneha.jobapplicationtracker.dto.PageResponse;
 
 import com.sneha.jobapplicationtracker.entity.JobApplication;
 import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
+import com.sneha.jobapplicationtracker.exception.ResourceNotFoundException;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
 
 import org.springframework.data.domain.Page;
@@ -16,7 +17,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.Map;
 import java.util.LinkedHashMap;
 
@@ -64,41 +64,25 @@ public class JobApplicationService {
     }
 
     // READ BY ID
-    public Optional<JobApplicationResponse> getApplicationById(Long id) {
+    public JobApplicationResponse getApplicationById(Long id) {
 
         return jobApplicationRepository.findById(id)
-                .map(this::toResponse);
+                .map(this::toResponse)
+                .orElseThrow(() -> notFound(id));
     }
 
     // UPDATE
     @Transactional
-    public Optional<JobApplicationResponse> updateJobApplication(
+    public JobApplicationResponse updateJobApplication(
             Long id, JobApplicationRequest request) {
 
-        Optional<JobApplication> existingApplication =
-                jobApplicationRepository.findById(id);
+        JobApplication application =
+                jobApplicationRepository.findById(id)
+                        .orElseThrow(() -> notFound(id));
 
-        if (existingApplication.isPresent()) {
+        copyFields(request, application);
 
-            JobApplication application = existingApplication.get();
-
-            application.setCompanyName(request.getCompanyName());
-            application.setJobTitle(request.getJobTitle());
-            application.setLocation(request.getLocation());
-            application.setJobType(request.getJobType());
-            application.setStatus(request.getStatus());
-            application.setAppliedDate(request.getAppliedDate());
-            application.setJobUrl(request.getJobUrl());
-            application.setSalary(request.getSalary());
-            application.setNotes(request.getNotes());
-
-            JobApplication updatedApplication =
-                    jobApplicationRepository.save(application);
-
-            return Optional.of(toResponse(updatedApplication));
-        }
-
-        return Optional.empty();
+        return toResponse(application);
     }
 
     // SEARCH BY COMPANY NAME
@@ -198,21 +182,26 @@ public class JobApplicationService {
 
     // DELETE
     @Transactional
-    public boolean deleteApplication(Long id) {
+    public void deleteApplication(Long id) {
 
-        if (!jobApplicationRepository.existsById(id)) {
-            return false;
-        }
+        JobApplication application =
+                jobApplicationRepository.findById(id)
+                        .orElseThrow(() -> notFound(id));
 
-        jobApplicationRepository.deleteById(id);
-
-        return true;
+        jobApplicationRepository.delete(application);
     }
 
-    // CONVERT REQUEST DTO TO ENTITY
-    private JobApplication toEntity(JobApplicationRequest request) {
+    // HELPER: THROW NOT FOUND EXCEPTION
+    private ResourceNotFoundException notFound(Long id) {
+        return new ResourceNotFoundException(
+                "Application not found with ID: " + id
+        );
+    }
 
-        JobApplication application = new JobApplication();
+    // COPY REQUEST FIELDS TO ENTITY
+    private void copyFields(
+            JobApplicationRequest request,
+            JobApplication application) {
 
         application.setCompanyName(request.getCompanyName());
         application.setJobTitle(request.getJobTitle());
@@ -223,6 +212,14 @@ public class JobApplicationService {
         application.setJobUrl(request.getJobUrl());
         application.setSalary(request.getSalary());
         application.setNotes(request.getNotes());
+    }
+
+    // CONVERT REQUEST DTO TO ENTITY
+    private JobApplication toEntity(JobApplicationRequest request) {
+
+        JobApplication application = new JobApplication();
+
+        copyFields(request, application);
 
         return application;
     }

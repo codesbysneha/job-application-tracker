@@ -5,14 +5,19 @@ import com.sneha.jobapplicationtracker.dto.InterviewRequest;
 import com.sneha.jobapplicationtracker.dto.InterviewResponse;
 import com.sneha.jobapplicationtracker.entity.Interview;
 import com.sneha.jobapplicationtracker.entity.JobApplication;
+import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
+import com.sneha.jobapplicationtracker.enums.InterviewStatus;
+import com.sneha.jobapplicationtracker.exception.BadRequestException;
+import com.sneha.jobapplicationtracker.exception.ResourceNotFoundException;
 import com.sneha.jobapplicationtracker.repository.InterviewRepository;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 @Service
@@ -39,7 +44,11 @@ public class InterviewService {
 
     @Transactional
     public InterviewResponse createInterview(InterviewRequest request) {
+        validateScheduledAt(request.getScheduledAt());
+
         JobApplication application = findApplication(request.getApplicationId());
+
+        markInterviewStage(application);
 
         Interview interview = new Interview();
         interview.setApplication(application);
@@ -47,6 +56,8 @@ public class InterviewService {
         interview.setMode(request.getMode());
         interview.setScheduledAt(request.getScheduledAt());
         interview.setNotes(request.getNotes());
+        // New interviews always begin as Scheduled; clients cannot override this.
+        interview.setStatus(InterviewStatus.SCHEDULED);
 
         return mapToResponse(interviewRepository.save(interview));
     }
@@ -56,14 +67,31 @@ public class InterviewService {
             Long id,
             InterviewRequest request
     ) {
-        Interview interview = findInterview(id);
-        JobApplication application = findApplication(request.getApplicationId());
+        validateScheduledAt(request.getScheduledAt());
 
-        interview.setApplication(application);
+        Interview interview = findInterview(id);
+
+        JobApplication currentApplication = interview.getApplication();
+
+        if (!currentApplication.getId().equals(request.getApplicationId())) {
+            JobApplication newApplication =
+                    findApplication(request.getApplicationId());
+
+            markInterviewStage(newApplication);
+
+            interview.setApplication(newApplication);
+        }
+
         interview.setRound(request.getRound());
         interview.setMode(request.getMode());
         interview.setScheduledAt(request.getScheduledAt());
         interview.setNotes(request.getNotes());
+
+        // Status is editable independently of the linked application.
+        // A missing status keeps the existing value for older API clients.
+        if (request.getStatus() != null) {
+            interview.setStatus(request.getStatus());
+        }
 
         return mapToResponse(interviewRepository.save(interview));
     }
@@ -74,18 +102,63 @@ public class InterviewService {
         interviewRepository.delete(interview);
     }
 
+
+    private void markInterviewStage(JobApplication application) {
+
+        ApplicationStatus currentStatus = application.getStatus();
+
+        if (currentStatus == ApplicationStatus.OFFERED) {
+            throw new BadRequestException(
+                    "Cannot schedule an interview for an offered application."
+            );
+        }
+
+        if (currentStatus == ApplicationStatus.REJECTED) {
+            throw new BadRequestException(
+                    "Cannot schedule an interview for a rejected application."
+            );
+        }
+
+        if (currentStatus == ApplicationStatus.WITHDRAWN) {
+            throw new BadRequestException(
+                    "Cannot schedule an interview for a withdrawn application."
+            );
+        }
+
+        if (currentStatus == ApplicationStatus.APPLIED
+                || currentStatus == ApplicationStatus.ASSESSMENT) {
+            application.setStatus(ApplicationStatus.INTERVIEW);
+        }
+    }
+
+
+    private void validateScheduledAt(LocalDateTime scheduledAt) {
+        LocalDate today = LocalDate.now();
+
+        LocalDateTime earliestAllowed =
+                today.minusYears(1).atStartOfDay();
+
+        LocalDateTime latestAllowed =
+                today.plusYears(5).atTime(LocalTime.MAX);
+
+        if (scheduledAt.isBefore(earliestAllowed)
+                || scheduledAt.isAfter(latestAllowed)) {
+            throw new BadRequestException(
+                    "Interview date must be within the past year and next five years."
+            );
+        }
+    }
+
     private Interview findInterview(Long id) {
         return interviewRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Interview not found with ID: " + id
                 ));
     }
 
     private JobApplication findApplication(Long applicationId) {
         return jobApplicationRepository.findById(applicationId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
+                .orElseThrow(() -> new ResourceNotFoundException(
                         "Job application not found with ID: " + applicationId
                 ));
     }
@@ -101,6 +174,7 @@ public class InterviewService {
                 interview.getRound(),
                 interview.getMode(),
                 interview.getScheduledAt(),
+                interview.getStatus(),
                 interview.getNotes()
         );
     }

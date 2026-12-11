@@ -1,7 +1,9 @@
 
+import { useState } from "react";
 import {
     INTERVIEW_ROUNDS,
     INTERVIEW_MODES,
+    INTERVIEW_STATUSES,
 } from "../data/constants";
 import Modal from "./Modal";
 
@@ -16,7 +18,30 @@ export default function InterviewModal({
                                            error,
                                            isSaving,
                                        }) {
+    const [isApplicationDropdownOpen, setIsApplicationDropdownOpen] =
+        useState(false);
+    const [applicationSearch, setApplicationSearch] = useState("");
+
     if (!isOpen) return null;
+
+    const formatLocalDate = (date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+
+        return `${year}-${month}-${day}`;
+    };
+
+    const today = new Date();
+
+    const earliestDate = new Date(today);
+    earliestDate.setFullYear(earliestDate.getFullYear() - 1);
+
+    const latestDate = new Date(today);
+    latestDate.setFullYear(latestDate.getFullYear() + 5);
+
+    const minDateTime = `${formatLocalDate(earliestDate)}T00:00`;
+    const maxDateTime = `${formatLocalDate(latestDate)}T23:59`;
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -25,6 +50,32 @@ export default function InterviewModal({
             ...previousForm,
             [name]: value,
         }));
+    };
+
+    const selectedApplication = applications.find(
+        (application) =>
+            Number(application.id) === Number(form.applicationId)
+    );
+
+    const filteredApplications = applications.filter((application) => {
+        const searchTerm = applicationSearch.trim().toLowerCase();
+
+        if (!searchTerm) return true;
+
+        return (
+            (application.company || "").toLowerCase().includes(searchTerm) ||
+            (application.role || "").toLowerCase().includes(searchTerm)
+        );
+    });
+
+    const handleApplicationSelect = (application) => {
+        setForm((previousForm) => ({
+            ...previousForm,
+            applicationId: String(application.id),
+        }));
+
+        setApplicationSearch("");
+        setIsApplicationDropdownOpen(false);
     };
 
     return (
@@ -55,26 +106,113 @@ export default function InterviewModal({
             <form onSubmit={onSubmit}>
                 <div className="form-grid">
                     <div className="form-field full-width">
-                        <label htmlFor="applicationId">Application *</label>
+                        <label htmlFor="applicationSearch">
+                            Application *
+                        </label>
 
-                        <select
-                            id="applicationId"
-                            name="applicationId"
-                            value={form.applicationId}
-                            onChange={handleChange}
-                            required
-                        >
-                            <option value="">Select an application</option>
+                        <div className="application-dropdown">
+                            <button
+                                type="button"
+                                className="application-dropdown-trigger"
+                                onClick={() => {
+                                    setIsApplicationDropdownOpen(
+                                        (previous) => !previous
+                                    );
+                                    setApplicationSearch("");
+                                }}
+                                aria-expanded={isApplicationDropdownOpen}
+                                aria-haspopup="listbox"
+                            >
+                                <span>
+                                    {selectedApplication
+                                        ? `${selectedApplication.company} - ${selectedApplication.role}`
+                                        : "Select an application"}
+                                </span>
 
-                            {applications.map((application) => (
-                                <option
-                                    key={application.id}
-                                    value={application.id}
-                                >
-                                    {application.company} - {application.role}
-                                </option>
-                            ))}
-                        </select>
+                                <span aria-hidden="true">
+                                    {isApplicationDropdownOpen ? "▲" : "▼"}
+                                </span>
+                            </button>
+
+                            {isApplicationDropdownOpen && (
+                                <div className="application-dropdown-menu">
+                                    <input
+                                        id="applicationSearch"
+                                        type="text"
+                                        className="application-search-input"
+                                        placeholder="Search company or job title..."
+                                        value={applicationSearch}
+                                        onChange={(event) =>
+                                            setApplicationSearch(
+                                                event.target.value
+                                            )
+                                        }
+                                        autoComplete="off"
+                                        aria-label="Search applications by company or job title"
+                                    />
+
+                                    <div
+                                        className="application-dropdown-options"
+                                        role="listbox"
+                                        aria-label="Available applications"
+                                    >
+                                        {filteredApplications.length > 0 ? (
+                                            filteredApplications.map(
+                                                (application) => (
+                                                    <button
+                                                        key={application.id}
+                                                        type="button"
+                                                        className={`application-dropdown-option ${
+                                                            Number(
+                                                                form.applicationId
+                                                            ) ===
+                                                            Number(
+                                                                application.id
+                                                            )
+                                                                ? "selected"
+                                                                : ""
+                                                        }`}
+                                                        onClick={() =>
+                                                            handleApplicationSelect(
+                                                                application
+                                                            )
+                                                        }
+                                                        role="option"
+                                                        aria-selected={
+                                                            Number(
+                                                                form.applicationId
+                                                            ) ===
+                                                            Number(
+                                                                application.id
+                                                            )
+                                                        }
+                                                    >
+                                                        <span>
+                                                            {application.company}
+                                                        </span>
+                                                        <small>
+                                                            {application.role}
+                                                        </small>
+                                                    </button>
+                                                )
+                                            )
+                                        ) : (
+                                            <p className="application-dropdown-empty">
+                                                No matching applications found.
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {!isEditing && applications.length === 0 && (
+                            <small>
+                                No eligible applications are available. An
+                                application must be Applied, Assessment, or
+                                Interview to schedule an interview.
+                            </small>
+                        )}
                     </div>
 
                     <div className="form-field">
@@ -126,9 +264,42 @@ export default function InterviewModal({
                             type="datetime-local"
                             value={form.scheduledAt}
                             onChange={handleChange}
+                            min={minDateTime}
+                            max={maxDateTime}
                             required
                         />
                     </div>
+
+                    {isEditing && (
+                        <div className="form-field full-width">
+                            <label htmlFor="interviewStatus">
+                                Interview status *
+                            </label>
+
+                            <select
+                                id="interviewStatus"
+                                name="status"
+                                value={form.status || "SCHEDULED"}
+                                onChange={handleChange}
+                                required
+                            >
+                                {INTERVIEW_STATUSES.map((status) => (
+                                    <option
+                                        key={status.value}
+                                        value={status.value}
+                                    >
+                                        {status.label}
+                                    </option>
+                                ))}
+                            </select>
+
+                            <small>
+                                Update this manually. Passing the scheduled
+                                date will not automatically change the
+                                interview status.
+                            </small>
+                        </div>
+                    )}
 
                     <div className="form-field full-width">
                         <label htmlFor="interviewNotes">Notes</label>
@@ -140,7 +311,12 @@ export default function InterviewModal({
                             onChange={handleChange}
                             placeholder="Add interview preparation notes or other details..."
                             rows="3"
+                            maxLength={300}
                         />
+
+                        <small>
+                            {(form.notes || "").length}/300 characters
+                        </small>
                     </div>
                 </div>
 
@@ -162,7 +338,11 @@ export default function InterviewModal({
                     <button
                         type="submit"
                         className="primary-button"
-                        disabled={isSaving}
+                        disabled={
+                            isSaving ||
+                            (!isEditing && applications.length === 0) ||
+                            !form.applicationId
+                        }
                     >
                         {isSaving
                             ? "Saving..."

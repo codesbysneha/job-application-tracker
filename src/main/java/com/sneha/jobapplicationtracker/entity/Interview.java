@@ -1,7 +1,9 @@
+
 package com.sneha.jobapplicationtracker.entity;
 
 import com.sneha.jobapplicationtracker.enums.InterviewMode;
 import com.sneha.jobapplicationtracker.enums.InterviewRound;
+import com.sneha.jobapplicationtracker.enums.InterviewStatus;
 
 import jakarta.persistence.*;
 
@@ -27,6 +29,11 @@ public class Interview {
 
     private LocalDateTime scheduledAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private InterviewStatus status = InterviewStatus.SCHEDULED;
+
+    @Column(length = 300)
     private String notes;
 
     public Long getId() {
@@ -63,6 +70,14 @@ public class Interview {
 
     public void setScheduledAt(LocalDateTime scheduledAt) {
         this.scheduledAt = scheduledAt;
+    }
+
+    public InterviewStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(InterviewStatus status) {
+        this.status = status;
     }
 
     public String getNotes() {

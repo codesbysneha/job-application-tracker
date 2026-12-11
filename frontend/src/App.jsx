@@ -7,6 +7,8 @@ import ApplicationsTable from "./components/ApplicationsTable";
 import ApplicationModal from "./components/ApplicationModal";
 import InterviewsTable from "./components/InterviewsTable";
 import InterviewModal from "./components/InterviewModal";
+import Analytics from "./components/Analytics";
+import Modal from "./components/Modal";
 
 import { getEmptyForm } from "./data/constants";
 
@@ -25,6 +27,8 @@ import {
   deleteInterview,
 } from "./services/interviewService";
 
+import { getAnalytics } from "./services/analyticsService";
+
 import "./App.css";
 
 const getEmptyInterviewForm = () => ({
@@ -32,37 +36,65 @@ const getEmptyInterviewForm = () => ({
   round: "",
   mode: "",
   scheduledAt: "",
+  status: "SCHEDULED",
   notes: "",
 });
+
+// Applications in these stages can have interviews.
+const INTERVIEW_ELIGIBLE_STATUSES = new Set([
+  "APPLIED",
+  "ASSESSMENT",
+  "INTERVIEW",
+]);
+
+const normalizeApplicationStatus = (status) =>
+    String(status ?? "").trim().toUpperCase();
+
+const isInterviewEligible = (application) =>
+    INTERVIEW_ELIGIBLE_STATUSES.has(
+        normalizeApplicationStatus(application?.status)
+    );
 
 export default function App() {
   const [applications, setApplications] = useState([]);
   const [interviews, setInterviews] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isInterviewsLoading, setIsInterviewsLoading] = useState(true);
+  const [isAnalyticsLoading, setIsAnalyticsLoading] = useState(false);
+
   const [loadFailed, setLoadFailed] = useState(false);
 
   const [error, setError] = useState("");
   const [interviewError, setInterviewError] = useState("");
+  const [analyticsError, setAnalyticsError] = useState("");
 
   const [successMessage, setSuccessMessage] = useState("");
+  const [errorToast, setErrorToast] = useState("");
 
   const [isSaving, setIsSaving] = useState(false);
   const [isInterviewSaving, setIsInterviewSaving] = useState(false);
+  const [updatingInterviewStatusId, setUpdatingInterviewStatusId] =
+      useState(null);
 
   // Application modal state.
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(getEmptyForm);
 
+  // Application deletion confirmation state.
+  const [applicationToDelete, setApplicationToDelete] = useState(null);
+  const [isDeletingApplication, setIsDeletingApplication] = useState(false);
+
+  // Interview deletion confirmation state.
+  const [interviewToDelete, setInterviewToDelete] = useState(null);
+  const [isDeletingInterview, setIsDeletingInterview] = useState(false);
+
   // Interview modal state.
-  const [isInterviewModalOpen, setIsInterviewModalOpen] =
-      useState(false);
-  const [editingInterviewId, setEditingInterviewId] =
-      useState(null);
-  const [interviewForm, setInterviewForm] =
-      useState(getEmptyInterviewForm);
+  const [isInterviewModalOpen, setIsInterviewModalOpen] = useState(false);
+  const [editingInterviewId, setEditingInterviewId] = useState(null);
+  const [interviewForm, setInterviewForm] = useState(getEmptyInterviewForm);
 
   // Application table state.
   const [searchTerm, setSearchTerm] = useState("");
@@ -70,6 +102,66 @@ export default function App() {
   const [sortBy, setSortBy] = useState("date-desc");
 
   const [activeSection, setActiveSection] = useState("overview");
+
+  // Show an interview only while its linked application is in the Interview
+  // stage. The record remains stored when hidden and reappears if the
+  // application returns to the Interview stage.
+  const visibleInterviews = useMemo(() => {
+    return interviews.filter((interview) => {
+      const linkedApplication = applications.find(
+          (application) =>
+              Number(application.id) === Number(interview.applicationId)
+      );
+
+      return (
+          linkedApplication &&
+          normalizeApplicationStatus(linkedApplication.status) === "INTERVIEW"
+      );
+    });
+  }, [applications, interviews]);
+
+  // The Add Interview form only offers eligible applications. While editing,
+  // retain the currently linked application even if its status is ineligible,
+  // so the user can still edit the existing interview's other details.
+  const interviewApplications = useMemo(() => {
+    const applicationsWithInterviews = new Set(
+        interviews.map((interview) => Number(interview.applicationId))
+    );
+
+    const eligibleApplications = applications.filter(
+        (application) =>
+            isInterviewEligible(application) &&
+            !applicationsWithInterviews.has(Number(application.id))
+    );
+
+    if (editingInterviewId === null) {
+      return eligibleApplications;
+    }
+
+    const currentApplicationId = Number(interviewForm.applicationId);
+
+    const currentApplication = applications.find(
+        (application) =>
+            Number(application.id) === currentApplicationId
+    );
+
+    if (
+        currentApplication &&
+        !eligibleApplications.some(
+            (application) =>
+                Number(application.id) === currentApplicationId
+        )
+    ) {
+      return [...eligibleApplications, currentApplication];
+    }
+
+    return eligibleApplications;
+  }, [
+    applications,
+    interviews,
+    editingInterviewId,
+    interviewForm.applicationId,
+  ]);
 
   // Fetch applications.
   const refreshApplications = useCallback(async () => {
@@ -81,6 +173,12 @@ export default function App() {
   const refreshInterviews = useCallback(async () => {
     const data = await getAllInterviews();
     setInterviews(data);
+  }, []);
+
+  // Fetch analytics.
+  const refreshAnalytics = useCallback(async () => {
+    const data = await getAnalytics();
+    setAnalytics(data);
   }, []);
 
   // Load applications when the app starts.
@@ -140,6 +238,29 @@ export default function App() {
 
     return () => window.clearTimeout(timer);
   }, [successMessage]);
+
+  // Auto-dismiss the error toast after 5 seconds.
+  useEffect(() => {
+    if (!errorToast) return;
+
+    const timer = window.setTimeout(
+        () => setErrorToast(""),
+        5000
+    );
+
+    return () => window.clearTimeout(timer);
+  }, [errorToast]);
+
+  // Keep success and error notifications mutually exclusive.
+  const showSuccessToast = (message) => {
+    setErrorToast("");
+    setSuccessMessage(message);
+  };
+
+  const showErrorToast = (message) => {
+    setSuccessMessage("");
+    setErrorToast(message);
+  };
 
   // ------------------------------------
   // Application modal functions
@@ -208,13 +329,17 @@ export default function App() {
     } catch (error) {
       console.error("Could not save application:", error);
 
-      setError(error.message || "Could not save application.");
+      const message =
+          error.message || "Could not save application.";
+
+      setError(message);
+      showErrorToast(message);
       return;
     } finally {
       setIsSaving(false);
     }
 
-    setSuccessMessage(
+    showSuccessToast(
         editingId !== null
             ? "Application updated successfully!"
             : "Application added successfully!"
@@ -230,20 +355,24 @@ export default function App() {
     } catch (error) {
       console.error("Application saved, but refresh failed:", error);
 
-      setError(
-          "Your application was saved, but the list could not be refreshed. Please reload the page."
-      );
+      const message =
+          "Your application was saved, but the list could not be refreshed. Please reload the page.";
+
+      setError(message);
+      showErrorToast(message);
     }
 
-    // Refresh interviews too, so their application details stay current.
+    // Refresh interviews so their application details stay current.
     try {
       await refreshInterviews();
     } catch (error) {
       console.error("Could not refresh interviews:", error);
 
-      setInterviewError(
-          "Your application was saved, but interviews could not be refreshed."
-      );
+      const message =
+          "Your application was saved, but interviews could not be refreshed.";
+
+      setInterviewError(message);
+      showErrorToast(message);
     }
   };
 
@@ -266,60 +395,87 @@ export default function App() {
     } catch (error) {
       console.error("Could not update application status:", error);
 
-      setError(
-          error.message || "Could not update application status."
-      );
+      const message =
+          error.message || "Could not update application status.";
+
+      setError(message);
+      showErrorToast(message);
       return;
     }
 
-    setSuccessMessage("Application status updated successfully!");
+    showSuccessToast("Application status updated successfully!");
 
     try {
       await refreshApplications();
     } catch (error) {
       console.error("Status updated, but refresh failed:", error);
 
-      setError(
-          "Your status was updated, but the list could not be refreshed. Please reload the page."
-      );
+      const message =
+          "Your status was updated, but the list could not be refreshed. Please reload the page.";
+
+      setError(message);
+      showErrorToast(message);
     }
   };
 
-  // Delete an application.
-  const handleDelete = async (id) => {
+  // Open application deletion confirmation.
+  const handleDelete = (id) => {
     const application = applications.find(
-        (item) => item.id === id
+        (item) => Number(item.id) === Number(id)
     );
 
     if (!application) return;
 
-    const confirmed = window.confirm(
-        `Are you sure you want to delete the application for ${application.company}?`
-    );
+    setError("");
+    setApplicationToDelete(application);
+  };
 
-    if (!confirmed) return;
+  // Cancel application deletion.
+  const closeDeleteConfirmation = () => {
+    if (isDeletingApplication) return;
+
+    setApplicationToDelete(null);
+  };
+
+  // Confirm and delete an application.
+  const confirmDeleteApplication = async () => {
+    if (!applicationToDelete || isDeletingApplication) return;
+
+    const id = applicationToDelete.id;
 
     setError("");
+    setIsDeletingApplication(true);
 
     try {
       await deleteApplication(id);
     } catch (error) {
       console.error("Could not delete application:", error);
 
-      setError(error.message || "Could not delete application.");
+      const message =
+          error.message || "Could not delete application.";
+
+      setError(message);
+      showErrorToast(message);
+      setIsDeletingApplication(false);
+      setApplicationToDelete(null);
       return;
     }
 
-    setSuccessMessage("Application deleted successfully!");
+    setApplicationToDelete(null);
+    setIsDeletingApplication(false);
+
+    showSuccessToast("Application deleted successfully!");
 
     try {
       await refreshApplications();
     } catch (error) {
       console.error("Application deleted, but refresh failed:", error);
 
-      setError(
-          "Your application was deleted, but the list could not be refreshed. Please reload the page."
-      );
+      const message =
+          "Your application was deleted, but the list could not be refreshed. Please reload the page.";
+
+      setError(message);
+      showErrorToast(message);
     }
 
     // Deleting an application also deletes its interviews.
@@ -328,9 +484,11 @@ export default function App() {
     } catch (error) {
       console.error("Could not refresh interviews:", error);
 
-      setInterviewError(
-          "The application was deleted, but interviews could not be refreshed."
-      );
+      const message =
+          "The application was deleted, but interviews could not be refreshed.";
+
+      setInterviewError(message);
+      showErrorToast(message);
     }
   };
 
@@ -360,6 +518,7 @@ export default function App() {
       scheduledAt: interview.scheduledAt
           ? interview.scheduledAt.slice(0, 16)
           : "",
+      status: interview.status ?? "SCHEDULED",
       notes: interview.notes ?? "",
     });
 
@@ -376,6 +535,8 @@ export default function App() {
     setInterviewError("");
     setIsInterviewSaving(true);
 
+    const isEditing = editingInterviewId !== null;
+
     const interviewData = {
       applicationId: Number(interviewForm.applicationId),
       round: interviewForm.round,
@@ -385,27 +546,31 @@ export default function App() {
     };
 
     try {
-      if (editingInterviewId !== null) {
-        await updateInterview(
-            editingInterviewId,
-            interviewData
-        );
+      if (isEditing) {
+        await updateInterview(editingInterviewId, {
+          ...interviewData,
+          status: interviewForm.status || "SCHEDULED",
+        });
       } else {
+        // The backend assigns SCHEDULED to every newly created interview.
         await createInterview(interviewData);
       }
     } catch (error) {
       console.error("Could not save interview:", error);
 
-      setInterviewError(
-          error.message || "Could not save interview."
-      );
-      return;
-    } finally {
+      const message =
+          error.message || "Could not save interview.";
+
+      setInterviewError(message);
+      showErrorToast(message);
       setIsInterviewSaving(false);
+      return;
     }
 
-    setSuccessMessage(
-        editingInterviewId !== null
+    setIsInterviewSaving(false);
+
+    showSuccessToast(
+        isEditing
             ? "Interview updated successfully!"
             : "Interview scheduled successfully!"
     );
@@ -414,54 +579,143 @@ export default function App() {
     setEditingInterviewId(null);
     setInterviewForm(getEmptyInterviewForm());
 
+    // Creating or reassigning an interview can change an application's
+    // status. Refresh both collections so the UI reflects the backend.
+    try {
+      await refreshApplications();
+    } catch (error) {
+      console.error(
+          "Interview saved, but applications could not be refreshed:",
+          error
+      );
+
+      showErrorToast(
+          "Your interview was saved, but application statuses could not be refreshed. Please reload the page."
+      );
+    }
+
     try {
       await refreshInterviews();
     } catch (error) {
       console.error("Interview saved, but refresh failed:", error);
 
-      setInterviewError(
-          "Your interview was saved, but the list could not be refreshed. Please reload the page."
-      );
+      const message =
+          "Your interview was saved, but the list could not be refreshed. Please reload the page.";
+
+      setInterviewError(message);
+      showErrorToast(message);
     }
   };
 
-  // Delete an interview.
-  const handleDeleteInterview = async (id) => {
+  // Update only the lifecycle status from the Interviews table.
+  // Send the existing interview details as well because the update endpoint
+  // accepts the full interview request DTO.
+  const handleInterviewStatusChange = async (interview, newStatus) => {
+    if (!interview || updatingInterviewStatusId !== null) return;
+
+    setInterviewError("");
+    setUpdatingInterviewStatusId(interview.id);
+
+    const interviewData = {
+      applicationId: Number(interview.applicationId),
+      round: interview.round,
+      mode: interview.mode,
+      scheduledAt: interview.scheduledAt
+          ? interview.scheduledAt.slice(0, 16)
+          : "",
+      notes: interview.notes ?? "",
+      status: newStatus,
+    };
+
+    try {
+      await updateInterview(interview.id, interviewData);
+      showSuccessToast("Interview status updated successfully!");
+
+      try {
+        await refreshInterviews();
+      } catch (refreshError) {
+        console.error(
+            "Interview status updated, but the list could not be refreshed:",
+            refreshError
+        );
+
+        showErrorToast(
+            "The interview status was updated, but the list could not be refreshed. Please reload the page."
+        );
+      }
+    } catch (error) {
+      console.error("Could not update interview status:", error);
+
+      const message =
+          error.message || "Could not update interview status.";
+
+      // Keep the table visible; the controlled dropdown reverts to the
+      // last status received from the backend when the request fails.
+      showErrorToast(message);
+    } finally {
+      setUpdatingInterviewStatusId(null);
+    }
+  };
+
+  // Open interview deletion confirmation.
+  const handleDeleteInterview = (id) => {
     const interview = interviews.find(
-        (item) => item.id === id
+        (item) => Number(item.id) === Number(id)
     );
 
     if (!interview) return;
 
-    const confirmed = window.confirm(
-        `Are you sure you want to delete the interview at ${interview.companyName}?`
-    );
+    setInterviewError("");
+    setInterviewToDelete(interview);
+  };
 
-    if (!confirmed) return;
+  // Cancel interview deletion.
+  const closeInterviewDeleteConfirmation = () => {
+    if (isDeletingInterview) return;
+
+    setInterviewToDelete(null);
+  };
+
+  // Confirm and delete only the selected interview.
+  const confirmDeleteInterview = async () => {
+    if (!interviewToDelete || isDeletingInterview) return;
+
+    const id = interviewToDelete.id;
 
     setInterviewError("");
+    setIsDeletingInterview(true);
 
     try {
       await deleteInterview(id);
     } catch (error) {
       console.error("Could not delete interview:", error);
 
-      setInterviewError(
-          error.message || "Could not delete interview."
-      );
+      const message =
+          error.message || "Could not delete interview.";
+
+      setInterviewError(message);
+      showErrorToast(message);
+      setIsDeletingInterview(false);
       return;
     }
 
-    setSuccessMessage("Interview deleted successfully!");
+    setInterviewToDelete(null);
+    setIsDeletingInterview(false);
 
+    showSuccessToast("Interview deleted successfully!");
+
+    // Refresh only interviews. Deleting an interview must not change
+    // the status of its linked application.
     try {
       await refreshInterviews();
     } catch (error) {
       console.error("Interview deleted, but refresh failed:", error);
 
-      setInterviewError(
-          "Your interview was deleted, but the list could not be refreshed. Please reload the page."
-      );
+      const message =
+          "Your interview was deleted, but the list could not be refreshed. Please reload the page.";
+
+      setInterviewError(message);
+      showErrorToast(message);
     }
   };
 
@@ -553,13 +807,45 @@ export default function App() {
             setIsInterviewsLoading(false);
           });
     }
+
+    if (section === "analytics") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      setIsAnalyticsLoading(true);
+      setAnalyticsError("");
+
+      refreshAnalytics()
+          .catch((error) => {
+            console.error("Could not load analytics:", error);
+
+            setAnalyticsError(
+                error.message || "Could not load analytics."
+            );
+          })
+          .finally(() => {
+            setIsAnalyticsLoading(false);
+          });
+    }
   };
 
   const sectionTitle = {
     overview: "Overview",
     applications: "Applications",
     interviews: "Interviews",
+    analytics: "Analytics",
   };
+
+  const isApplicationSection =
+      activeSection === "overview" ||
+      activeSection === "applications";
+
+  const interviewApplicationToDelete = interviewToDelete
+      ? applications.find(
+          (application) =>
+              Number(application.id) ===
+              Number(interviewToDelete.applicationId)
+      )
+      : null;
 
   // ------------------------------------
   // Render
@@ -575,14 +861,16 @@ export default function App() {
         <main className="main-content">
           <header className="topbar">
             <div>
-                        <span className="breadcrumb">
-                            Workspace / {sectionTitle[activeSection]}
-                        </span>
+            <span className="breadcrumb">
+              Workspace / {sectionTitle[activeSection]}
+            </span>
 
               <h1>
                 {activeSection === "interviews"
                     ? "Interviews"
-                    : "Dashboard"}
+                    : activeSection === "analytics"
+                        ? "Analytics"
+                        : "Dashboard"}
               </h1>
             </div>
 
@@ -595,13 +883,14 @@ export default function App() {
             </div>
           </header>
 
-          {activeSection !== "interviews" && (
+          {/* Welcome banner - Overview and Applications only */}
+          {isApplicationSection && (
               <>
                 <section className="welcome-banner">
                   <div className="welcome-content">
-                                <span className="welcome-eyebrow">
-                                    YOUR CAREER JOURNEY
-                                </span>
+                <span className="welcome-eyebrow">
+                  YOUR CAREER JOURNEY
+                </span>
 
                     <h2>
                       Welcome to your job search dashboard!
@@ -649,6 +938,7 @@ export default function App() {
               </>
           )}
 
+          {/* Interviews heading */}
           {activeSection === "interviews" && (
               <div className="section-heading">
                 <div>
@@ -661,33 +951,56 @@ export default function App() {
               </div>
           )}
 
-          {isLoading && activeSection !== "interviews" && (
+          {/* Application loading state */}
+          {isLoading && isApplicationSection && (
               <div className="loading-state" role="status">
                 <div className="loading-spinner"></div>
                 <p>Loading your applications...</p>
               </div>
           )}
 
+          {/* Application error */}
           {error &&
               !isModalOpen &&
-              activeSection !== "interviews" && (
+              isApplicationSection && (
                   <p className="error-message" role="alert">
                     {error}
                   </p>
               )}
 
-          {loadFailed && !isLoading && activeSection !== "interviews" && (
-              <div className="error-state">
+          {/* Application retry */}
+          {loadFailed &&
+              !isLoading &&
+              isApplicationSection && (
+                  <div className="error-state">
+                    <button
+                        type="button"
+                        className="primary-button"
+                        onClick={() => window.location.reload()}
+                    >
+                      Try Again
+                    </button>
+                  </div>
+              )}
+
+          {/* Error toast */}
+          {errorToast && (
+              <div className="error-toast" role="alert">
+                <span className="error-toast-icon">!</span>
+                <span>{errorToast}</span>
+
                 <button
                     type="button"
-                    className="primary-button"
-                    onClick={() => window.location.reload()}
+                    className="toast-close"
+                    onClick={() => setErrorToast("")}
+                    aria-label="Dismiss notification"
                 >
-                  Try Again
+                  ×
                 </button>
               </div>
           )}
 
+          {/* Success toast */}
           {successMessage && (
               <div className="success-toast" role="status">
                 <span className="success-toast-icon">✓</span>
@@ -704,7 +1017,8 @@ export default function App() {
               </div>
           )}
 
-          {activeSection !== "interviews" &&
+          {/* Overview and Applications */}
+          {isApplicationSection &&
               !isLoading &&
               !loadFailed && (
                   <>
@@ -726,26 +1040,109 @@ export default function App() {
                   </>
               )}
 
+          {/* Interviews page */}
           {activeSection === "interviews" && (
               <>
-                {interviewError && !isInterviewModalOpen && (
-                    <p className="error-message" role="alert">
-                      {interviewError}
-                    </p>
-                )}
+                {interviewError &&
+                    !isInterviewModalOpen &&
+                    !interviewToDelete && (
+                        <div className="error-state">
+                          <p
+                              className="error-message"
+                              role="alert"
+                          >
+                            {interviewError}
+                          </p>
 
-                {isInterviewsLoading ? (
+                          <button
+                              type="button"
+                              className="retry-button"
+                              onClick={() => {
+                                setIsInterviewsLoading(true);
+                                setInterviewError("");
+
+                                refreshInterviews()
+                                    .catch((error) => {
+                                      setInterviewError(
+                                          error.message ||
+                                          "Could not load interviews."
+                                      );
+                                    })
+                                    .finally(() => {
+                                      setIsInterviewsLoading(false);
+                                    });
+                              }}
+                          >
+                            Try Again
+                          </button>
+                        </div>
+                    )}
+
+                {isLoading || isInterviewsLoading ? (
                     <div className="loading-state" role="status">
                       <div className="loading-spinner"></div>
                       <p>Loading your interviews...</p>
                     </div>
-                ) : (
+                ) : loadFailed ? (
+                    <p className="error-message" role="alert">
+                      Applications could not be loaded, so interview eligibility
+                      could not be verified. Please reload the page.
+                    </p>
+                ) : !interviewError || interviewToDelete ? (
                     <InterviewsTable
-                        interviews={interviews}
+                        interviews={visibleInterviews}
+                        canAddInterview={applications.some(isInterviewEligible)}
                         onAddInterview={openAddInterviewModal}
                         onEdit={openEditInterviewModal}
                         onDelete={handleDeleteInterview}
+                        onStatusChange={handleInterviewStatusChange}
+                        updatingInterviewStatusId={updatingInterviewStatusId}
                     />
+                ) : null}
+              </>
+          )}
+
+          {/* Analytics page */}
+          {activeSection === "analytics" && (
+              <>
+                {isAnalyticsLoading ? (
+                    <div className="loading-state" role="status">
+                      <div className="loading-spinner"></div>
+                      <p>Loading your analytics...</p>
+                    </div>
+                ) : analyticsError ? (
+                    <div className="error-state">
+                      <p
+                          className="error-message"
+                          role="alert"
+                      >
+                        {analyticsError}
+                      </p>
+
+                      <button
+                          type="button"
+                          className="retry-button"
+                          onClick={() => {
+                            setIsAnalyticsLoading(true);
+                            setAnalyticsError("");
+
+                            refreshAnalytics()
+                                .catch((error) => {
+                                  setAnalyticsError(
+                                      error.message ||
+                                      "Could not load analytics."
+                                  );
+                                })
+                                .finally(() => {
+                                  setIsAnalyticsLoading(false);
+                                });
+                          }}
+                      >
+                        Try Again
+                      </button>
+                    </div>
+                ) : (
+                    <Analytics data={analytics} />
                 )}
               </>
           )}
@@ -767,13 +1164,156 @@ export default function App() {
             isSaving={isSaving}
         />
 
+        {/* Application deletion confirmation */}
+        {applicationToDelete && (
+            <Modal
+                onClose={closeDeleteConfirmation}
+                titleId="delete-application-title"
+            >
+              <div className="modal-header">
+                <h2 id="delete-application-title">
+                  Delete application?
+                </h2>
+
+                <button
+                    type="button"
+                    className="modal-close"
+                    onClick={closeDeleteConfirmation}
+                    disabled={isDeletingApplication}
+                    aria-label="Close confirmation"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="modal-body">
+                <p>
+                  Are you sure you want to delete the application for{" "}
+                  <strong>{applicationToDelete.company}</strong>
+                  {applicationToDelete.role && (
+                      <>
+                        {" "}— <strong>{applicationToDelete.role}</strong>
+                      </>
+                  )}
+                  ?
+                </p>
+
+                <p>
+                  Any interviews associated with this application
+                  will also be permanently deleted.
+                </p>
+
+                <p>This action cannot be undone.</p>
+              </div>
+
+              <div className="modal-actions">
+                <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={closeDeleteConfirmation}
+                    disabled={isDeletingApplication}
+                >
+                  Cancel
+                </button>
+
+                <button
+                    type="button"
+                    className="danger-button"
+                    onClick={confirmDeleteApplication}
+                    disabled={isDeletingApplication}
+                >
+                  {isDeletingApplication
+                      ? "Deleting..."
+                      : "Delete application"}
+                </button>
+              </div>
+            </Modal>
+        )}
+
+        {/* Interview deletion confirmation */}
+        {interviewToDelete && (
+            <Modal
+                onClose={closeInterviewDeleteConfirmation}
+                titleId="delete-interview-title"
+            >
+              <div className="modal-header">
+                <h2 id="delete-interview-title">
+                  Delete interview?
+                </h2>
+
+                <button
+                    type="button"
+                    className="modal-close"
+                    onClick={closeInterviewDeleteConfirmation}
+                    disabled={isDeletingInterview}
+                    aria-label="Close confirmation"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="modal-body">
+                <p>
+                  Are you sure you want to delete the{" "}
+                  <strong>
+                    {interviewToDelete.round || "scheduled"}
+                  </strong>{" "}
+                  interview for{" "}
+                  <strong>
+                    {interviewToDelete.companyName ||
+                        interviewApplicationToDelete?.company ||
+                        "this application"}
+                  </strong>
+                  {interviewApplicationToDelete?.role && (
+                      <>
+                        {" "}—{" "}
+                        <strong>
+                          {interviewApplicationToDelete.role}
+                        </strong>
+                      </>
+                  )}
+                  ?
+                </p>
+
+                <p>
+                  Only this interview record will be deleted.
+                  Your job application and its current status will remain unchanged.
+                </p>
+
+                <p>This action cannot be undone.</p>
+              </div>
+
+              <div className="modal-actions">
+                <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={closeInterviewDeleteConfirmation}
+                    disabled={isDeletingInterview}
+                >
+                  Cancel
+                </button>
+
+                <button
+                    type="button"
+                    className="danger-button"
+                    onClick={confirmDeleteInterview}
+                    disabled={isDeletingInterview}
+                >
+                  {isDeletingInterview
+                      ? "Deleting..."
+                      : "Delete interview"}
+                </button>
+              </div>
+            </Modal>
+        )}
+
         {/* Interview modal */}
         <InterviewModal
             isOpen={isInterviewModalOpen}
             isEditing={editingInterviewId !== null}
             form={interviewForm}
             setForm={setInterviewForm}
-            applications={applications}
+            applications={interviewApplications}
             onClose={closeInterviewModal}
             onSubmit={handleSaveInterview}
             error={interviewError}

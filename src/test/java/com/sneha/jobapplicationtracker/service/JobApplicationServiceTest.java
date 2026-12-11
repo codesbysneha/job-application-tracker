@@ -4,8 +4,10 @@ package com.sneha.jobapplicationtracker.service;
 import com.sneha.jobapplicationtracker.dto.JobApplicationRequest;
 import com.sneha.jobapplicationtracker.dto.JobApplicationResponse;
 import com.sneha.jobapplicationtracker.dto.PageResponse;
+
 import com.sneha.jobapplicationtracker.entity.JobApplication;
 import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
+import com.sneha.jobapplicationtracker.exception.ResourceNotFoundException;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
 
 import org.junit.jupiter.api.Test;
@@ -100,17 +102,38 @@ class JobApplicationServiceTest {
         when(jobApplicationRepository.findById(1L))
                 .thenReturn(Optional.of(application));
 
-        Optional<JobApplicationResponse> response =
+        JobApplicationResponse response =
                 jobApplicationService.getApplicationById(1L);
 
-        assertTrue(response.isPresent());
-        assertEquals("Google", response.get().getCompanyName());
+        assertNotNull(response);
+        assertEquals("Google", response.getCompanyName());
 
         verify(jobApplicationRepository).findById(1L);
     }
 
 
-    // TEST 4: UPDATE APPLICATION
+    // TEST 4: GET APPLICATION THAT DOES NOT EXIST
+    @Test
+    void shouldThrowExceptionWhenGettingMissingApplication() {
+
+        when(jobApplicationRepository.findById(99L))
+                .thenReturn(Optional.empty());
+
+        ResourceNotFoundException exception = assertThrows(
+                ResourceNotFoundException.class,
+                () -> jobApplicationService.getApplicationById(99L)
+        );
+
+        assertEquals(
+                "Application not found with ID: 99",
+                exception.getMessage()
+        );
+
+        verify(jobApplicationRepository).findById(99L);
+    }
+
+
+    // TEST 5: UPDATE APPLICATION
     @Test
     void shouldUpdateJobApplication() {
 
@@ -125,46 +148,54 @@ class JobApplicationServiceTest {
         when(jobApplicationRepository.findById(1L))
                 .thenReturn(Optional.of(existingApplication));
 
-        when(jobApplicationRepository.save(any(JobApplication.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        Optional<JobApplicationResponse> response =
+        JobApplicationResponse response =
                 jobApplicationService.updateJobApplication(
                         1L, updatedRequest
                 );
 
-        assertTrue(response.isPresent());
-        assertEquals("Microsoft", response.get().getCompanyName());
-        assertEquals("Backend Developer", response.get().getJobTitle());
+        assertNotNull(response);
+        assertEquals("Microsoft", response.getCompanyName());
+        assertEquals("Backend Developer", response.getJobTitle());
         assertEquals(
                 ApplicationStatus.INTERVIEW,
-                response.get().getStatus()
+                response.getStatus()
         );
 
-        verify(jobApplicationRepository).save(existingApplication);
+        verify(jobApplicationRepository).findById(1L);
+
+        // The managed entity is updated directly inside the transaction.
+        verify(jobApplicationRepository, never())
+                .save(any(JobApplication.class));
     }
 
 
-    // TEST 5: UPDATE APPLICATION THAT DOES NOT EXIST
+    // TEST 6: UPDATE APPLICATION THAT DOES NOT EXIST
     @Test
-    void shouldReturnEmptyWhenUpdatingMissingApplication() {
+    void shouldThrowExceptionWhenUpdatingMissingApplication() {
 
         when(jobApplicationRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
-        Optional<JobApplicationResponse> response =
-                jobApplicationService.updateJobApplication(
+        ResourceNotFoundException exception = assertThrows(
+                ResourceNotFoundException.class,
+                () -> jobApplicationService.updateJobApplication(
                         99L, createRequest()
-                );
+                )
+        );
 
-        assertTrue(response.isEmpty());
+        assertEquals(
+                "Application not found with ID: 99",
+                exception.getMessage()
+        );
+
+        verify(jobApplicationRepository).findById(99L);
 
         verify(jobApplicationRepository, never())
                 .save(any(JobApplication.class));
     }
 
 
-    // TEST 6: SEARCH BY COMPANY NAME
+    // TEST 7: SEARCH BY COMPANY NAME
     @Test
     void shouldSearchApplicationsByCompanyName() {
 
@@ -187,7 +218,7 @@ class JobApplicationServiceTest {
     }
 
 
-    // TEST 7: FILTER BY STATUS
+    // TEST 8: FILTER BY STATUS
     @Test
     void shouldFilterApplicationsByStatus() {
 
@@ -213,7 +244,7 @@ class JobApplicationServiceTest {
     }
 
 
-    // TEST 8: PAGINATION
+    // TEST 9: PAGINATION
     @Test
     void shouldGetApplicationsWithPagination() {
 
@@ -244,7 +275,7 @@ class JobApplicationServiceTest {
     }
 
 
-    // TEST 9: DASHBOARD STATISTICS
+    // TEST 10: DASHBOARD STATISTICS
     @Test
     void shouldGetDashboardStatistics() {
 
@@ -253,6 +284,7 @@ class JobApplicationServiceTest {
         when(jobApplicationRepository.countByStatus(
                 ApplicationStatus.APPLIED
         )).thenReturn(2L);
+
         when(jobApplicationRepository.countByStatus(
                 ApplicationStatus.ASSESSMENT
         )).thenReturn(1L);
@@ -278,6 +310,7 @@ class JobApplicationServiceTest {
 
         assertEquals(4L, statistics.get("totalApplications"));
         assertEquals(2L, statistics.get("applied"));
+        assertEquals(1L, statistics.get("assessment"));
         assertEquals(2L, statistics.get("interviews"));
         assertEquals(0L, statistics.get("offers"));
         assertEquals(0L, statistics.get("rejected"));
@@ -285,40 +318,49 @@ class JobApplicationServiceTest {
     }
 
 
-    // TEST 10: DELETE EXISTING APPLICATION
+    // TEST 11: DELETE EXISTING APPLICATION
     @Test
     void shouldDeleteExistingApplication() {
 
-        when(jobApplicationRepository.existsById(1L))
-                .thenReturn(true);
+        JobApplication application = createApplication(1L);
 
-        boolean result =
-                jobApplicationService.deleteApplication(1L);
+        when(jobApplicationRepository.findById(1L))
+                .thenReturn(Optional.of(application));
 
-        assertTrue(result);
+        assertDoesNotThrow(
+                () -> jobApplicationService.deleteApplication(1L)
+        );
 
-        verify(jobApplicationRepository).deleteById(1L);
+        verify(jobApplicationRepository).findById(1L);
+        verify(jobApplicationRepository).delete(application);
     }
 
 
-    // TEST 11: DELETE NON-EXISTING APPLICATION
+    // TEST 12: DELETE NON-EXISTING APPLICATION
     @Test
-    void shouldNotDeleteMissingApplication() {
+    void shouldThrowExceptionWhenDeletingMissingApplication() {
 
-        when(jobApplicationRepository.existsById(99L))
-                .thenReturn(false);
+        when(jobApplicationRepository.findById(99L))
+                .thenReturn(Optional.empty());
 
-        boolean result =
-                jobApplicationService.deleteApplication(99L);
+        ResourceNotFoundException exception = assertThrows(
+                ResourceNotFoundException.class,
+                () -> jobApplicationService.deleteApplication(99L)
+        );
 
-        assertFalse(result);
+        assertEquals(
+                "Application not found with ID: 99",
+                exception.getMessage()
+        );
+
+        verify(jobApplicationRepository).findById(99L);
 
         verify(jobApplicationRepository, never())
-                .deleteById(99L);
+                .delete(any(JobApplication.class));
     }
 
 
-    // TEST 12: PAGINATED COMPANY SEARCH
+    // TEST 13: PAGINATED COMPANY SEARCH
     @Test
     void shouldSearchApplicationsWithPagination() {
 
@@ -344,7 +386,7 @@ class JobApplicationServiceTest {
     }
 
 
-    // TEST 13: PAGINATED STATUS FILTER
+    // TEST 14: PAGINATED STATUS FILTER
     @Test
     void shouldFilterApplicationsWithPagination() {
 

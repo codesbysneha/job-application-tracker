@@ -6,9 +6,12 @@ import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 public interface JobApplicationRepository
@@ -36,4 +39,31 @@ public interface JobApplicationRepository
             ApplicationStatus status,
             Pageable pageable
     );
+
+    // FIND APPLICATION DATES FROM A GIVEN DAY (WEEKLY ANALYTICS)
+    @Query("SELECT a.appliedDate FROM JobApplication a WHERE a.appliedDate >= :from")
+    List<LocalDate> findAppliedDatesFrom(@Param("from") LocalDate from);
+
+    // APPLICATIONS THAT REACHED THE INTERVIEW STAGE:
+    // Current status is one of the given statuses,
+    // OR they have at least one interview record.
+    @Query("""
+            SELECT COUNT(a) FROM JobApplication a
+            WHERE a.status IN :statuses
+               OR EXISTS (
+                   SELECT 1 FROM Interview i
+                   WHERE i.application = a
+               )
+            """)
+    long countReachedInterviewStage(
+            @Param("statuses") Collection<ApplicationStatus> statuses
+    );
+
+    // STATUS DISTRIBUTION: rows of [ApplicationStatus, Long]
+    @Query("""
+            SELECT a.status, COUNT(a)
+            FROM JobApplication a
+            GROUP BY a.status
+            """)
+    List<Object[]> countGroupedByStatus();
 }
