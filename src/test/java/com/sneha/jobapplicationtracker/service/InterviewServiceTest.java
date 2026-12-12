@@ -41,6 +41,9 @@ class InterviewServiceTest {
     @Mock
     private JobApplicationRepository jobApplicationRepository;
 
+    @Mock
+    private StatusHistoryService statusHistoryService;
+
     @InjectMocks
     private InterviewService interviewService;
 
@@ -122,6 +125,42 @@ class InterviewServiceTest {
 
         assertEquals(InterviewStatus.SCHEDULED, result.getStatus());
         assertEquals(ApplicationStatus.INTERVIEW, application.getStatus());
+    }
+
+    // STATUS HISTORY: APPLIED -> INTERVIEW IS RECORDED
+    @Test
+    void createInterviewRecordsStatusHistoryWhenStatusChanges() {
+
+        when(jobApplicationRepository.findById(2L))
+                .thenReturn(Optional.of(application));
+
+        when(interviewRepository.save(any(Interview.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        interviewService.createInterview(createRequest());
+
+        verify(statusHistoryService).recordChange(
+                application,
+                ApplicationStatus.APPLIED,
+                ApplicationStatus.INTERVIEW
+        );
+    }
+
+    // STATUS HISTORY: NOTHING IS RECORDED WHEN THE STATUS DOES NOT CHANGE
+    @Test
+    void createInterviewDoesNotRecordHistoryWhenAlreadyInterview() {
+
+        application.setStatus(ApplicationStatus.INTERVIEW);
+
+        when(jobApplicationRepository.findById(2L))
+                .thenReturn(Optional.of(application));
+
+        when(interviewRepository.save(any(Interview.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        interviewService.createInterview(createRequest());
+
+        verifyNoInteractions(statusHistoryService);
     }
 
     // TEST 3: ASSESSMENT MOVES TO INTERVIEW

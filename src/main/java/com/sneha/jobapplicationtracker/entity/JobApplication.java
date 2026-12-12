@@ -68,6 +68,9 @@ public class JobApplication {
     @OneToMany(mappedBy = "application", cascade = CascadeType.REMOVE)
     private List<Interview> interviews = new ArrayList<>();
 
+    @OneToMany(mappedBy = "application", cascade = CascadeType.REMOVE)
+    private List<StatusHistory> statusHistory = new ArrayList<>();
+
     // Getters and Setters
 
     public Long getId() {

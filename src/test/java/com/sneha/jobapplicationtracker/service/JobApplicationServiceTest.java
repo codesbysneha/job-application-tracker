@@ -40,6 +40,9 @@ class JobApplicationServiceTest {
     @Mock
     private JobApplicationRepository jobApplicationRepository;
 
+    @Mock
+    private StatusHistoryService statusHistoryService;
+
     @InjectMocks
     private JobApplicationService jobApplicationService;
 
@@ -413,6 +416,68 @@ class JobApplicationServiceTest {
         );
     }
 
+
+    // STATUS HISTORY: CREATING AN APPLICATION RECORDS ITS STARTING STATUS
+    @Test
+    void shouldRecordStartingStatusWhenCreatingApplication() {
+
+        JobApplicationRequest request = createRequest();
+        request.setStatus(ApplicationStatus.ASSESSMENT);
+
+        when(jobApplicationRepository.save(any(JobApplication.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        jobApplicationService.saveJobApplication(request);
+
+        verify(statusHistoryService).recordChange(
+                any(JobApplication.class),
+                isNull(),
+                eq(ApplicationStatus.ASSESSMENT)
+        );
+    }
+
+    // STATUS HISTORY: A STATUS CHANGE IS RECORDED WITH THE OLD AND NEW STATUS
+    @Test
+    void shouldRecordStatusChangeWhenUpdatingApplication() {
+
+        JobApplication existing = createApplication(1L);
+
+        JobApplicationRequest request = createRequest();
+        request.setStatus(ApplicationStatus.OFFERED);
+
+        when(jobApplicationRepository.findById(1L))
+                .thenReturn(Optional.of(existing));
+
+        jobApplicationService.updateJobApplication(1L, request);
+
+        verify(statusHistoryService).recordChange(
+                existing,
+                ApplicationStatus.APPLIED,
+                ApplicationStatus.OFFERED
+        );
+    }
+
+    // STATUS HISTORY: EDITING OTHER FIELDS STILL ASKS THE HISTORY SERVICE,
+    // WHICH IGNORES AN UNCHANGED STATUS (SEE StatusHistoryServiceTest)
+    @Test
+    void shouldPassSameStatusToHistoryWhenStatusIsUnchanged() {
+
+        JobApplication existing = createApplication(1L);
+
+        JobApplicationRequest request = createRequest();
+        request.setCompanyName("Changed Company");
+
+        when(jobApplicationRepository.findById(1L))
+                .thenReturn(Optional.of(existing));
+
+        jobApplicationService.updateJobApplication(1L, request);
+
+        verify(statusHistoryService).recordChange(
+                existing,
+                ApplicationStatus.APPLIED,
+                ApplicationStatus.APPLIED
+        );
+    }
 
     // HELPER: CREATE REQUEST DTO
     private JobApplicationRequest createRequest() {

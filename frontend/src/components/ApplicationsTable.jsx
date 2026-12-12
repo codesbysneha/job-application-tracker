@@ -33,6 +33,7 @@ export default function ApplicationsTable({
                                               onStatusChange,
                                               onEdit,
                                               onDelete,
+                                              onViewHistory,
                                           }) {
     const [currentPage, setCurrentPage] = useState(1);
 
@@ -249,6 +250,17 @@ export default function ApplicationsTable({
 
                                     <td>
                                         <div className="action-buttons">
+                                            <button
+                                                type="button"
+                                                className="history-button"
+                                                onClick={() =>
+                                                    onViewHistory(application)
+                                                }
+                                                aria-label={`View status history for ${application.company}`}
+                                            >
+                                                History
+                                            </button>
+
                                             <button
                                                 type="button"
                                                 className="edit-button"

@@ -91,6 +91,22 @@ export async function deleteApplication(id) {
     await handleResponse(response, "Deleting application");
 }
 
+// GET the status timeline of one application (oldest first)
+export async function getApplicationHistory(id) {
+    const response = await request(`/applications/${id}/history`);
+
+    const data = await handleResponse(
+        response,
+        "Fetching status history"
+    );
+
+    if (!Array.isArray(data)) {
+        throw new Error("Unexpected response from the backend.");
+    }
+
+    return data;
+}
+
 // Update status using the existing PUT endpoint.
 export async function updateApplicationStatus(id, status, application) {
     const updatedApplication = {

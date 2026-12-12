@@ -25,13 +25,16 @@ public class InterviewService {
 
     private final InterviewRepository interviewRepository;
     private final JobApplicationRepository jobApplicationRepository;
+    private final StatusHistoryService statusHistoryService;
 
     public InterviewService(
             InterviewRepository interviewRepository,
-            JobApplicationRepository jobApplicationRepository
+            JobApplicationRepository jobApplicationRepository,
+            StatusHistoryService statusHistoryService
     ) {
         this.interviewRepository = interviewRepository;
         this.jobApplicationRepository = jobApplicationRepository;
+        this.statusHistoryService = statusHistoryService;
     }
 
     @Transactional(readOnly = true)
@@ -128,6 +131,12 @@ public class InterviewService {
         if (currentStatus == ApplicationStatus.APPLIED
                 || currentStatus == ApplicationStatus.ASSESSMENT) {
             application.setStatus(ApplicationStatus.INTERVIEW);
+
+            statusHistoryService.recordChange(
+                    application,
+                    currentStatus,
+                    ApplicationStatus.INTERVIEW
+            );
         }
     }
 

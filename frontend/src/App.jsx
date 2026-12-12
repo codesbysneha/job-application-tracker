@@ -9,6 +9,7 @@ import InterviewsTable from "./components/InterviewsTable";
 import InterviewModal from "./components/InterviewModal";
 import Analytics from "./components/Analytics";
 import Modal from "./components/Modal";
+import StatusHistoryModal from "./components/StatusHistoryModal";
 
 import { getEmptyForm } from "./data/constants";
 
@@ -86,6 +87,9 @@ export default function App() {
   // Application deletion confirmation state.
   const [applicationToDelete, setApplicationToDelete] = useState(null);
   const [isDeletingApplication, setIsDeletingApplication] = useState(false);
+
+  // Application whose status history is open.
+  const [historyApplication, setHistoryApplication] = useState(null);
 
   // Interview deletion confirmation state.
   const [interviewToDelete, setInterviewToDelete] = useState(null);
@@ -429,6 +433,11 @@ export default function App() {
     setError("");
     setApplicationToDelete(application);
   };
+
+  // Status history modal.
+  const closeHistory = useCallback(() => {
+    setHistoryApplication(null);
+  }, []);
 
   // Cancel application deletion.
   const closeDeleteConfirmation = () => {
@@ -1036,6 +1045,7 @@ export default function App() {
                         onStatusChange={handleStatusChange}
                         onEdit={openEditModal}
                         onDelete={handleDelete}
+                        onViewHistory={setHistoryApplication}
                     />
                   </>
               )}
@@ -1163,6 +1173,15 @@ export default function App() {
             error={error}
             isSaving={isSaving}
         />
+
+        {/* Application status history */}
+        {historyApplication && (
+            <StatusHistoryModal
+                key={historyApplication.id}
+                application={historyApplication}
+                onClose={closeHistory}
+            />
+        )}
 
         {/* Application deletion confirmation */}
         {applicationToDelete && (

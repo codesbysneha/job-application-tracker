@@ -25,9 +25,14 @@ import java.util.LinkedHashMap;
 public class JobApplicationService {
 
     private final JobApplicationRepository jobApplicationRepository;
+    private final StatusHistoryService statusHistoryService;
 
-    public JobApplicationService(JobApplicationRepository jobApplicationRepository) {
+    public JobApplicationService(
+            JobApplicationRepository jobApplicationRepository,
+            StatusHistoryService statusHistoryService
+    ) {
         this.jobApplicationRepository = jobApplicationRepository;
+        this.statusHistoryService = statusHistoryService;
     }
 
     // CREATE
@@ -39,6 +44,13 @@ public class JobApplicationService {
 
         JobApplication savedApplication =
                 jobApplicationRepository.save(application);
+
+        // First history entry: the status the application started with.
+        statusHistoryService.recordChange(
+                savedApplication,
+                null,
+                savedApplication.getStatus()
+        );
 
         return toResponse(savedApplication);
     }
@@ -80,7 +92,15 @@ public class JobApplicationService {
                 jobApplicationRepository.findById(id)
                         .orElseThrow(() -> notFound(id));
 
+        ApplicationStatus previousStatus = application.getStatus();
+
         copyFields(request, application);
+
+        statusHistoryService.recordChange(
+                application,
+                previousStatus,
+                application.getStatus()
+        );
 
         return toResponse(application);
     }

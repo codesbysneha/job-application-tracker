@@ -11,6 +11,9 @@ import com.sneha.jobapplicationtracker.enums.InterviewRound;
 import com.sneha.jobapplicationtracker.enums.InterviewStatus;
 import com.sneha.jobapplicationtracker.repository.InterviewRepository;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
+import com.sneha.jobapplicationtracker.repository.StatusHistoryRepository;
+import com.sneha.jobapplicationtracker.entity.StatusHistory;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +40,9 @@ class InterviewStatusRollbackTest {
 
     @Autowired
     private JobApplicationRepository jobApplicationRepository;
+
+    @Autowired
+    private StatusHistoryRepository statusHistoryRepository;
 
     @MockitoSpyBean
     private InterviewRepository interviewRepository;
@@ -71,6 +77,16 @@ class InterviewStatusRollbackTest {
                 InterviewStatus.SCHEDULED,
                 interviewRepository.findAll().get(0).getStatus()
         );
+
+        // The status change was written to the history in the same transaction.
+        List<StatusHistory> history = statusHistoryRepository
+                .findByApplicationIdOrderByChangedAtAscIdAsc(
+                        application.getId()
+                );
+
+        assertEquals(1, history.size());
+        assertEquals(ApplicationStatus.APPLIED, history.get(0).getFromStatus());
+        assertEquals(ApplicationStatus.INTERVIEW, history.get(0).getToStatus());
     }
 
     @Test
@@ -118,6 +134,12 @@ class InterviewStatusRollbackTest {
 
         assertEquals(ApplicationStatus.APPLIED, savedApplication.getStatus());
         assertEquals(0, interviewRepository.count());
+
+        // The history row is rolled back together with the status.
+        assertTrue(statusHistoryRepository
+                .findByApplicationIdOrderByChangedAtAscIdAsc(
+                        application.getId()
+                ).isEmpty());
     }
 
     private JobApplication createApplication() {
