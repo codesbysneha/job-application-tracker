@@ -200,15 +200,15 @@ export default function ApplicationsTable({
                                         </div>
                                     </td>
 
-                                    <td>
+                                    <td data-label="Date applied">
                                         {formatDate(application.dateApplied)}
                                     </td>
 
-                                    <td>
+                                    <td data-label="Expected salary">
                                         {formatSalary(application.salary)}
                                     </td>
 
-                                    <td>
+                                    <td data-label="Job posting">
                                         {safeJobUrl ? (
                                             <a
                                                 href={safeJobUrl}
@@ -226,7 +226,7 @@ export default function ApplicationsTable({
                                         )}
                                     </td>
 
-                                    <td>
+                                    <td data-label="Status">
                                         <select
                                             className={`status-select status-${(
                                                 application.status || "Applied"
@@ -248,7 +248,7 @@ export default function ApplicationsTable({
                                         </select>
                                     </td>
 
-                                    <td>
+                                    <td data-label="Actions">
                                         <div className="action-buttons">
                                             <button
                                                 type="button"

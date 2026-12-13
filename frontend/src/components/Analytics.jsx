@@ -8,11 +8,14 @@ const STATUS_COLORS = {
     Withdrawn: "#94a3b8",
 };
 
-function formatWeek(weekStart) {
-    return new Date(`${weekStart}T00:00:00`).toLocaleDateString("en", {
-        day: "numeric",
-        month: "short",
-    });
+// Month and day are separate so narrow screens can stack them on two lines.
+function formatWeekParts(weekStart) {
+    const date = new Date(`${weekStart}T00:00:00`);
+
+    return {
+        month: date.toLocaleDateString("en", { month: "short" }),
+        day: date.toLocaleDateString("en", { day: "numeric" }),
+    };
 }
 
 function percent(part, whole) {
@@ -79,7 +82,12 @@ function ActivityChart({ weeks }) {
                             </div>
 
                             <span className="activity-label">
-                                {formatWeek(week.weekStart)}
+                                <span className="activity-label-month">
+                                    {formatWeekParts(week.weekStart).month}
+                                </span>{" "}
+                                <span className="activity-label-day">
+                                    {formatWeekParts(week.weekStart).day}
+                                </span>
                             </span>
                         </div>
                     ))}
@@ -242,8 +250,10 @@ function Funnel({ funnel }) {
             </div>
 
             <p className="analytics-note">
-                "Reached interview" counts every application that has an
-                interview recorded or is currently at Interview or Offered.
+                "Reached interview" counts each application once if it has an
+                interview recorded, is at Interview or Offered now, or was at
+                one of those stages according to its status history. Offers
+                include offers that were later withdrawn.
             </p>
         </>
     );
@@ -261,12 +271,12 @@ function Insights({ funnel, insights }) {
         {
             label: "Offer rate",
             value: `${funnel.offerRate.toFixed(1)}%`,
-            hint: "Applications that ended in an offer",
+            hint: "Applications that received an offer",
         },
         {
             label: "Time to first interview",
             value: avgDays == null ? "—" : `${avgDays.toFixed(1)} days`,
-            hint: "Average from applied date",
+            hint: "Average from applied date to first interview",
         },
         {
             label: "Interviews logged",

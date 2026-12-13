@@ -43,7 +43,7 @@ class AnalyticsServiceTest {
 
         when(applicationRepository.count()).thenReturn(10L);
 
-        when(applicationRepository.countByStatus(ApplicationStatus.OFFERED))
+        when(applicationRepository.countEverReachedStatus(any()))
                 .thenReturn(1L);
 
         when(applicationRepository.countReachedInterviewStage(any()))
@@ -57,7 +57,7 @@ class AnalyticsServiceTest {
 
         when(interviewRepository.count()).thenReturn(5L);
 
-        when(interviewRepository.findAppliedDateAndFirstInterview())
+        when(interviewRepository.findAppliedDateAndFirstInterview(any()))
                 .thenReturn(List.of(
                         new Object[]{
                                 LocalDate.of(2026, 12, 1),

@@ -428,20 +428,20 @@ export default function InterviewsTable({
                                         </div>
                                     </td>
 
-                                    <td>
+                                    <td data-label="Round">
                                         {getLabel(
                                             INTERVIEW_ROUNDS,
                                             interview.round
                                         )}
                                     </td>
 
-                                    <td>
+                                    <td data-label="Date & time">
                                         {formatInterviewDate(
                                             interview.scheduledAt
                                         )}
                                     </td>
 
-                                    <td>
+                                    <td data-label="Status">
                                         <div className="interview-status-cell">
                                             <select
                                                 className={`interview-inline-status interview-badge ${status.toLowerCase()}`}
@@ -484,18 +484,18 @@ export default function InterviewsTable({
                                         </div>
                                     </td>
 
-                                    <td>
+                                    <td data-label="Mode">
                                         {getLabel(
                                             INTERVIEW_MODES,
                                             interview.mode
                                         )}
                                     </td>
 
-                                    <td className="interview-notes-cell">
+                                    <td className="interview-notes-cell" data-label="Notes">
                                         {interview.notes || "—"}
                                     </td>
 
-                                    <td>
+                                    <td data-label="Actions">
                                         <div className="action-buttons">
                                             <button
                                                 type="button"

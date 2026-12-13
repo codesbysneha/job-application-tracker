@@ -2518,3 +2518,225 @@ body {
   line-height: 1.5;
   color: var(--muted);
 }
+
+
+/* =========================
+   MOBILE: TABLES AS CARDS + MENU STRIP
+========================= */
+
+@media (max-width: 760px) {
+  /* A solid strip behind the fixed menu button, so page content never
+     slides underneath it while scrolling. */
+  .dashboard-shell::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    background: var(--background);
+    border-bottom: 1px solid var(--border);
+    z-index: 999;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-shell::before {
+    height: 56px;
+  }
+}
+
+@media (max-width: 700px) {
+  .table-wrapper {
+    overflow-x: visible;
+    padding: 0 14px;
+  }
+
+  .applications-table,
+  .interviews-table {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .applications-table thead {
+    display: none;
+  }
+
+  .applications-table tbody {
+    display: block;
+  }
+
+  .applications-table tbody tr {
+    display: block;
+    margin-bottom: 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .applications-table tbody tr:hover {
+    background: var(--surface);
+  }
+
+  .applications-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+    white-space: normal;
+  }
+
+  .applications-table tbody tr:last-child td {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .applications-table td:last-child,
+  .applications-table tbody tr:last-child td:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .applications-table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+  }
+
+  /* Company and role act as the card title. */
+  .applications-table td:first-child {
+    display: block;
+    padding-top: 0;
+    text-align: left;
+  }
+
+  .applications-table td:first-child::before {
+    content: none;
+  }
+
+  .applications-table td.empty-state {
+    display: block;
+    text-align: center;
+  }
+
+  .applications-table td.empty-state::before {
+    content: none;
+  }
+
+  .applications-table .interview-notes-cell {
+    min-width: 0;
+    max-width: none;
+  }
+
+  /* Buttons in the Actions row: easy to tap and allowed to wrap. */
+  .applications-table td[data-label="Actions"] {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+  }
+
+  .applications-table td[data-label="Actions"]::before {
+    content: none;
+  }
+
+  /* Long notes read better as a left-aligned paragraph under the label. */
+  .applications-table td[data-label="Notes"] {
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 6px;
+  }
+
+  .applications-table .action-buttons {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .applications-table .action-buttons button {
+    flex: 1 1 auto;
+    min-height: 40px;
+  }
+
+  .applications-table .status-select,
+  .applications-table .interview-inline-status {
+    min-height: 40px;
+  }
+}
+
+
+/* =========================
+   ANALYTICS: WEEK LABELS ON NARROW SCREENS
+========================= */
+
+@media (max-width: 600px) {
+  /* Stack "Oct" over "26" on purpose, and give the labels the height
+     they need, so they never spill onto the caption below the chart. */
+  .activity-label {
+    height: 32px;
+    line-height: 14px;
+    padding-top: 4px;
+    white-space: normal;
+  }
+
+  .activity-label-month,
+  .activity-label-day {
+    display: block;
+  }
+
+  .activity-y-axis {
+    margin-bottom: 32px;
+  }
+
+  .activity-grid {
+    bottom: 32px;
+  }
+}
+
+
+/* =========================
+   MOBILE: FORMS AND DIALOGS
+========================= */
+
+@media (max-width: 760px) {
+  /* Dialogs must sit above the menu button and its top strip. */
+  .modal-backdrop {
+    z-index: 1100;
+    padding: 12px;
+  }
+
+  .application-modal {
+    padding: 16px;
+    max-height: calc(100dvh - 24px);
+  }
+
+  /* Save / Cancel stay in view at the bottom of long forms, side by side,
+     instead of being hidden below the fold. */
+  .application-modal form .modal-actions {
+    position: sticky;
+    bottom: -16px;
+    z-index: 2;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    margin: 20px -16px -16px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-radius: 0 0 14px 14px;
+    box-shadow: 0 -6px 12px rgba(20, 15, 50, 0.06);
+  }
+
+  .application-modal form .modal-actions button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding: 11px 8px;
+  }
+}

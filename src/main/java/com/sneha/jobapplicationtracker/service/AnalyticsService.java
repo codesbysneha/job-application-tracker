@@ -3,6 +3,7 @@ package com.sneha.jobapplicationtracker.service;
 
 import com.sneha.jobapplicationtracker.dto.AnalyticsResponse;
 import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
+import com.sneha.jobapplicationtracker.enums.InterviewStatus;
 import com.sneha.jobapplicationtracker.repository.InterviewRepository;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
 
@@ -23,6 +24,14 @@ import java.util.Map;
 public class AnalyticsService {
 
     private static final int WEEKS = 8;
+
+    // An interview that was cancelled, missed or moved to another date is not
+    // the applicant's first interview.
+    private static final List<InterviewStatus> NOT_A_FIRST_INTERVIEW = List.of(
+            InterviewStatus.CANCELLED,
+            InterviewStatus.MISSED,
+            InterviewStatus.POSTPONED
+    );
 
     private final JobApplicationRepository applicationRepository;
     private final InterviewRepository interviewRepository;
@@ -105,13 +114,16 @@ public class AnalyticsService {
     private AnalyticsResponse.Funnel buildFunnel() {
         long total = applicationRepository.count();
 
-        long offers = applicationRepository.countByStatus(
-                ApplicationStatus.OFFERED
+        // Offers received = currently Offered, or the status history shows an
+        // offer at some point (for example, an offer that was later withdrawn).
+        long offers = applicationRepository.countEverReachedStatus(
+                List.of(ApplicationStatus.OFFERED)
         );
 
-        // Reached interview = has any interview record, or is currently
-        // Interview/Offered. Interviews are preserved when an application
-        // later moves to Rejected, so those still count.
+        // Reached interview = has any interview record, is currently
+        // Interview/Offered, or the status history shows Interview/Offered at
+        // some point. Each application is counted once, so an application
+        // that went Interview -> Rejected still counts.
         long reachedInterview = applicationRepository.countReachedInterviewStage(
                 List.of(
                         ApplicationStatus.INTERVIEW,
@@ -141,7 +153,9 @@ public class AnalyticsService {
         long totalDays = 0;
         int counted = 0;
 
-        for (Object[] row : interviewRepository.findAppliedDateAndFirstInterview()) {
+        for (Object[] row : interviewRepository.findAppliedDateAndFirstInterview(
+                NOT_A_FIRST_INTERVIEW
+        )) {
             LocalDate applied = (LocalDate) row[0];
             LocalDate firstInterview =
                     ((LocalDateTime) row[1]).toLocalDate();

@@ -44,18 +44,39 @@ public interface JobApplicationRepository
     @Query("SELECT a.appliedDate FROM JobApplication a WHERE a.appliedDate >= :from")
     List<LocalDate> findAppliedDatesFrom(@Param("from") LocalDate from);
 
-    // APPLICATIONS THAT REACHED THE INTERVIEW STAGE:
-    // Current status is one of the given statuses,
-    // OR they have at least one interview record.
+    // APPLICATIONS THAT REACHED THE INTERVIEW STAGE (each counted once):
+    // the current status is one of the given statuses, OR the status history
+    // shows one of them at some point, OR the application has an interview.
     @Query("""
             SELECT COUNT(a) FROM JobApplication a
             WHERE a.status IN :statuses
+               OR EXISTS (
+                   SELECT 1 FROM StatusHistory h
+                   WHERE h.application = a
+                     AND h.toStatus IN :statuses
+               )
                OR EXISTS (
                    SELECT 1 FROM Interview i
                    WHERE i.application = a
                )
             """)
     long countReachedInterviewStage(
+            @Param("statuses") Collection<ApplicationStatus> statuses
+    );
+
+    // APPLICATIONS THAT EVER HAD ONE OF THE GIVEN STATUSES (each counted once):
+    // currently in one of them, or the status history shows it. An offer that
+    // was later withdrawn or declined still counts as an offer received.
+    @Query("""
+            SELECT COUNT(a) FROM JobApplication a
+            WHERE a.status IN :statuses
+               OR EXISTS (
+                   SELECT 1 FROM StatusHistory h
+                   WHERE h.application = a
+                     AND h.toStatus IN :statuses
+               )
+            """)
+    long countEverReachedStatus(
             @Param("statuses") Collection<ApplicationStatus> statuses
     );
 
