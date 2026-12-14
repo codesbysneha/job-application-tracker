@@ -28,7 +28,10 @@ import {
   deleteInterview,
 } from "./services/interviewService";
 
-import { getAnalytics } from "./services/analyticsService";
+import {
+  getAnalytics,
+  getMarketAnalytics,
+} from "./services/analyticsService";
 
 import "./App.css";
 
@@ -181,8 +184,17 @@ export default function App() {
 
   // Fetch analytics.
   const refreshAnalytics = useCallback(async () => {
-    const data = await getAnalytics();
-    setAnalytics(data);
+    // The location/salary section is extra: if it fails to load, the rest of
+    // the page still works.
+    const [data, market] = await Promise.all([
+      getAnalytics(),
+      getMarketAnalytics().catch((error) => {
+        console.error("Could not load location and salary analytics:", error);
+        return null;
+      }),
+    ]);
+
+    setAnalytics({ ...data, market });
   }, []);
 
   // Load applications when the app starts.

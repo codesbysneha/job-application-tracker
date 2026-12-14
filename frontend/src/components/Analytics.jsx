@@ -306,6 +306,287 @@ function Insights({ funnel, insights }) {
     );
 }
 
+// ---------------------------------------------------------------
+// Locations and salary
+// ---------------------------------------------------------------
+
+// Salaries are rupees per year. Lakh (L) and crore (Cr) are how they are
+// normally written in India.
+function formatSalary(value) {
+    if (value == null) return "—";
+
+    if (value >= 10_000_000) {
+        return `₹${(value / 10_000_000).toFixed(2)} Cr`;
+    }
+
+    return `₹${(value / 100_000).toFixed(1)} L`;
+}
+
+function plural(count, word) {
+    return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+function LocationsCard({ locations }) {
+    if (locations.length === 0) {
+        return (
+            <p className="analytics-empty">
+                Add a location to your applications to see where you apply.
+            </p>
+        );
+    }
+
+    const maxApplications = Math.max(
+        ...locations.map((location) => location.applications),
+        1
+    );
+
+    return (
+        <>
+            <div className="market-legend" aria-hidden="true">
+                <span>
+                    <i className="market-swatch light" /> Applications
+                </span>
+                <span>
+                    <i className="market-swatch dark" /> Reached interview
+                </span>
+            </div>
+
+            <ul className="market-list">
+                {locations.map((location) => (
+                    <li className="market-row" key={location.location}>
+                        <div className="market-row-head">
+                            <span className="market-name">
+                                {location.location}
+                            </span>
+
+                            <span className="market-total">
+                                {plural(location.applications, "application")}
+                            </span>
+                        </div>
+
+                        <div className="market-bar">
+                            <span
+                                className="market-bar-total"
+                                style={{
+                                    width: `${percent(
+                                        location.applications,
+                                        maxApplications
+                                    )}%`,
+                                }}
+                            />
+                            <span
+                                className="market-bar-progress"
+                                style={{
+                                    width: `${percent(
+                                        location.reachedInterview,
+                                        maxApplications
+                                    )}%`,
+                                }}
+                            />
+                        </div>
+
+                        <div className="market-meta">
+                            {plural(location.reachedInterview, "interview")}{" "}
+                            ({location.interviewRate.toFixed(0)}%)
+                            {" · "}
+                            {plural(location.offers, "offer")}
+                            {" · "}
+                            Median salary {formatSalary(location.medianSalary)}
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </>
+    );
+}
+
+function SalaryRangesCard({ buckets, salary }) {
+    if (salary.withSalary === 0) {
+        return (
+            <p className="analytics-empty">
+                Add an expected salary to your applications to see salary
+                ranges.
+            </p>
+        );
+    }
+
+    const maxCount = Math.max(...buckets.map((bucket) => bucket.count), 1);
+
+    return (
+        <>
+            <ul className="market-list">
+                {buckets.map((bucket) => (
+                    <li className="market-row" key={bucket.label}>
+                        <div className="market-row-head">
+                            <span className="market-name">{bucket.label}</span>
+                            <span className="market-total">
+                                {plural(bucket.count, "application")}
+                            </span>
+                        </div>
+
+                        <div className="market-bar">
+                            <span
+                                className="market-bar-progress"
+                                style={{
+                                    width: `${percent(bucket.count, maxCount)}%`,
+                                }}
+                            />
+                        </div>
+                    </li>
+                ))}
+            </ul>
+
+            <div className="insights-grid market-summary">
+                {[
+                    ["Lowest", salary.min],
+                    ["Median", salary.median],
+                    ["Average", salary.average],
+                    ["Highest", salary.max],
+                ].map(([label, value]) => (
+                    <div className="insight" key={label}>
+                        <span className="insight-label">{label}</span>
+                        <strong className="insight-value">
+                            {formatSalary(value)}
+                        </strong>
+                    </div>
+                ))}
+            </div>
+
+            <p className="analytics-note">
+                Based on {plural(salary.withSalary, "application")} with a
+                salary; {salary.withoutSalary} have none. Salaries are the
+                expected salary you entered, per year.
+            </p>
+        </>
+    );
+}
+
+function SalaryByLocationCard({ locations }) {
+    const ranked = locations
+        .filter((location) => location.medianSalary != null)
+        .sort((a, b) => b.medianSalary - a.medianSalary);
+
+    if (ranked.length === 0) {
+        return (
+            <p className="analytics-empty">
+                Add a location and a salary to the same application to compare
+                locations.
+            </p>
+        );
+    }
+
+    const maxSalary = Math.max(
+        ...ranked.map((location) => location.medianSalary),
+        1
+    );
+
+    return (
+        <>
+            <ul className="market-list">
+                {ranked.map((location) => (
+                    <li className="market-row" key={location.location}>
+                        <div className="market-row-head">
+                            <span className="market-name">
+                                {location.location}
+                            </span>
+
+                            <span className="market-total">
+                                {formatSalary(location.medianSalary)}
+                            </span>
+                        </div>
+
+                        <div className="market-bar">
+                            <span
+                                className="market-bar-progress"
+                                style={{
+                                    width: `${percent(
+                                        location.medianSalary,
+                                        maxSalary
+                                    )}%`,
+                                }}
+                            />
+                        </div>
+
+                        <div className="market-meta">
+                            Median of {plural(location.withSalary, "salary")}
+                            {location.withSalary < 3 &&
+                                " · too few to compare reliably"}
+                        </div>
+                    </li>
+                ))}
+            </ul>
+
+            <p className="analytics-note">
+                Medians need several applications per location to mean much.
+            </p>
+        </>
+    );
+}
+
+function MarketSection({ market }) {
+    if (!market) {
+        return (
+            <p className="analytics-empty">
+                Location and salary analytics could not be loaded. Reload the
+                page to try again.
+            </p>
+        );
+    }
+
+    const { locations, salaryBuckets, salary, applicationsWithoutLocation } =
+        market;
+
+    return (
+        <>
+            <h2 className="analytics-section-title">Locations and salary</h2>
+
+            <div className="analytics-grid market-grid">
+                <div className="analytics-card market-wide">
+                    <h3>Applications by location</h3>
+
+                    <p className="analytics-description">
+                        Where you apply, and how far those applications get.
+                        {applicationsWithoutLocation > 0 &&
+                            ` ${plural(
+                                applicationsWithoutLocation,
+                                "application"
+                            )} without a location ${
+                                applicationsWithoutLocation === 1
+                                    ? "is"
+                                    : "are"
+                            } not shown.`}
+                    </p>
+
+                    <LocationsCard locations={locations} />
+                </div>
+
+                <div className="analytics-card">
+                    <h3>Salary ranges</h3>
+
+                    <p className="analytics-description">
+                        How many applications fall into each range, per year.
+                    </p>
+
+                    <SalaryRangesCard
+                        buckets={salaryBuckets}
+                        salary={salary}
+                    />
+                </div>
+
+                <div className="analytics-card">
+                    <h3>Salary by location</h3>
+
+                    <p className="analytics-description">
+                        Median salary of the applications in each location.
+                    </p>
+
+                    <SalaryByLocationCard locations={locations} />
+                </div>
+            </div>
+        </>
+    );
+}
+
 export default function Analytics({ data }) {
     if (!data) {
         return <p>No analytics data available.</p>;
@@ -316,6 +597,7 @@ export default function Analytics({ data }) {
         statusDistribution = [],
         funnel,
         insights,
+        market = null,
     } = data;
 
     if (!funnel || !insights) {
@@ -369,6 +651,8 @@ export default function Analytics({ data }) {
                     <Insights funnel={funnel} insights={insights} />
                 </div>
             </div>
+
+            <MarketSection market={market} />
         </section>
     );
 }

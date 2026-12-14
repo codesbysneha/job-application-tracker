@@ -64,6 +64,42 @@ public interface JobApplicationRepository
             @Param("statuses") Collection<ApplicationStatus> statuses
     );
 
+    // ID, LOCATION AND SALARY OF EVERY APPLICATION (for location/salary analytics)
+    @Query("SELECT a.id, a.location, a.salary FROM JobApplication a")
+    List<Object[]> findIdLocationAndSalary();
+
+    // SAME RULE AS countReachedInterviewStage, BUT RETURNS THE IDS
+    @Query("""
+            SELECT a.id FROM JobApplication a
+            WHERE a.status IN :statuses
+               OR EXISTS (
+                   SELECT 1 FROM StatusHistory h
+                   WHERE h.application = a
+                     AND h.toStatus IN :statuses
+               )
+               OR EXISTS (
+                   SELECT 1 FROM Interview i
+                   WHERE i.application = a
+               )
+            """)
+    List<Long> findIdsReachedInterviewStage(
+            @Param("statuses") Collection<ApplicationStatus> statuses
+    );
+
+    // SAME RULE AS countEverReachedStatus, BUT RETURNS THE IDS
+    @Query("""
+            SELECT a.id FROM JobApplication a
+            WHERE a.status IN :statuses
+               OR EXISTS (
+                   SELECT 1 FROM StatusHistory h
+                   WHERE h.application = a
+                     AND h.toStatus IN :statuses
+               )
+            """)
+    List<Long> findIdsEverReachedStatus(
+            @Param("statuses") Collection<ApplicationStatus> statuses
+    );
+
     // APPLICATIONS THAT EVER HAD ONE OF THE GIVEN STATUSES (each counted once):
     // currently in one of them, or the status history shows it. An offer that
     // was later withdrawn or declined still counts as an offer received.

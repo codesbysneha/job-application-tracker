@@ -2740,3 +2740,126 @@ body {
     padding: 11px 8px;
   }
 }
+
+
+/* =========================
+   ANALYTICS: LOCATIONS AND SALARY
+========================= */
+
+.analytics-section-title {
+  margin: 32px 0 14px;
+  font-size: 1.15rem;
+  color: var(--text);
+}
+
+.market-grid {
+  align-items: start;
+}
+
+.market-wide {
+  grid-column: 1 / -1;
+}
+
+.market-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.market-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.market-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.market-swatch.light {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary);
+}
+
+.market-swatch.dark {
+  background: var(--primary);
+}
+
+.market-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.market-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.market-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.market-total {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.market-bar {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+
+.market-bar-total,
+.market-bar-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.market-bar-total {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary);
+  box-sizing: border-box;
+}
+
+.market-bar-progress {
+  background: var(--primary);
+}
+
+.market-meta {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.market-summary {
+  margin-top: 20px;
+}
+
+.analytics-empty {
+  padding: 16px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
