@@ -881,96 +881,8 @@ export default function App() {
 
         <main className="main-content">
           <header className="topbar">
-            <div>
-            <span className="breadcrumb">
-              Workspace / {sectionTitle[activeSection]}
-            </span>
-
-              <h1>
-                {activeSection === "interviews"
-                    ? "Interviews"
-                    : activeSection === "analytics"
-                        ? "Analytics"
-                        : "Dashboard"}
-              </h1>
-            </div>
-
-            <div className="topbar-profile">
-              <div className="profile-avatar">S</div>
-              <div>
-                <strong>My Workspace</strong>
-                <span>Job search journey</span>
-              </div>
-            </div>
+            <h1>{sectionTitle[activeSection]}</h1>
           </header>
-
-          {/* Welcome banner - Overview and Applications only */}
-          {isApplicationSection && (
-              <>
-                <section className="welcome-banner">
-                  <div className="welcome-content">
-                <span className="welcome-eyebrow">
-                  YOUR CAREER JOURNEY
-                </span>
-
-                    <h2>
-                      Welcome to your job search dashboard!
-                    </h2>
-
-                    <p>
-                      Stay organized, track your progress, and
-                      take one step closer to your dream job.
-                    </p>
-
-                    <button
-                        type="button"
-                        className="welcome-button"
-                        onClick={openAddModal}
-                    >
-                      + Track a new application
-                    </button>
-                  </div>
-
-                  <div
-                      className="welcome-decoration"
-                      aria-hidden="true"
-                  >
-                    <div className="decoration-circle circle-one"></div>
-                    <div className="decoration-circle circle-two"></div>
-
-                    <div className="decoration-card">
-                      <span>✦</span>
-                      <strong>Keep going!</strong>
-                      <small>
-                        Your next opportunity awaits.
-                      </small>
-                    </div>
-                  </div>
-                </section>
-
-                <div className="section-heading">
-                  <div>
-                    <h2>Overview</h2>
-                    <p>
-                      Here's how your job search is going.
-                    </p>
-                  </div>
-                </div>
-              </>
-          )}
-
-          {/* Interviews heading */}
-          {activeSection === "interviews" && (
-              <div className="section-heading">
-                <div>
-                  <h2>Interview schedule</h2>
-                  <p>
-                    Keep track of your upcoming and completed
-                    interviews.
-                  </p>
-                </div>
-              </div>
-          )}
 
           {/* Application loading state */}
           {isLoading && isApplicationSection && (
@@ -1043,7 +955,9 @@ export default function App() {
               !isLoading &&
               !loadFailed && (
                   <>
-                    <StatsGrid applications={applications} />
+                    {activeSection === "overview" && (
+                        <StatsGrid applications={applications} />
+                    )}
 
                     <ApplicationsTable
                         applications={filteredApplications}

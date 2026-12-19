@@ -1,28 +1,31 @@
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap");
 
 /* =========================
    GLOBAL DESIGN VARIABLES
 ========================= */
 
 :root {
-  --primary: #6558e8;
-  --primary-hover: #5145ce;
-  --primary-soft: #eeeaff;
+  /* One accent (deep green), everything else is cool grey. */
+  --primary: #1d6b4f;
+  --primary-hover: #155440;
+  --primary-soft: #e6f0eb;
 
-  --background: #f7f7fc;
+  --background: #f2f3f4;
   --surface: #ffffff;
-  --surface-soft: #f8f8fc;
+  --surface-soft: #f6f7f7;
 
-  --text: #28263b;
-  --muted: #6b6980;
+  --text: #1b1f23;
+  --muted: #5b646c;
 
-  --border: #ecebf2;
+  --border: #d9dde0;
 
-  --danger: #c64c55;
-  --danger-soft: #fff0f0;
+  --danger: #a8382f;
+  --danger-soft: #f8e9e7;
 
-  font-family: "Inter", sans-serif;
+  /* IBM Plex Sans: built for data-heavy screens, with tabular figures so
+     dates and salaries line up in columns. */
+  font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
   background: var(--background);
 
@@ -53,7 +56,7 @@ html {
 body {
   min-width: 320px;
   min-height: 100vh;
-  font-family: "Inter", sans-serif;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--background);
   color: var(--text);
 }

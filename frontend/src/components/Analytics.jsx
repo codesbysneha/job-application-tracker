@@ -1,11 +1,12 @@
 
 const STATUS_COLORS = {
-    Applied: "#3b82f6",
-    Assessment: "#8b5cf6",
-    Interview: "#f59e0b",
-    Offered: "#10b981",
-    Rejected: "#ef4444",
-    Withdrawn: "#94a3b8",
+    // Same family as the status tags in the tables: grey, amber, greens, brick.
+    Applied: "#7a858c",
+    Assessment: "#b07a12",
+    Interview: "#4f9a7b",
+    Offered: "#1d6b4f",
+    Rejected: "#a8382f",
+    Withdrawn: "#bcc3c8",
 };
 
 // Month and day are separate so narrow screens can stack them on two lines.
@@ -198,7 +199,7 @@ function Funnel({ funnel }) {
         {
             label: "Applied",
             count: totalApplications,
-            width: 100,
+            width: totalApplications > 0 ? 100 : 0,
             note: null,
         },
         {
@@ -602,6 +603,25 @@ export default function Analytics({ data }) {
 
     if (!funnel || !insights) {
         return <p>No analytics data available.</p>;
+    }
+
+    // With no applications every chart would be empty, so show one clear
+    // message instead of four empty cards.
+    if (funnel.totalApplications === 0) {
+        return (
+            <section className="analytics-page">
+                <div className="analytics-empty-state">
+                    <h3>No data to chart yet</h3>
+
+                    <p>
+                        Analytics appear once you have added applications.
+                        Add your first one on the Applications page, and the
+                        weekly activity, status split, funnel and location and
+                        salary breakdown will fill in.
+                    </p>
+                </div>
+            </section>
+        );
     }
 
     return (

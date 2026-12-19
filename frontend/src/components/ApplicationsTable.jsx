@@ -157,12 +157,12 @@ export default function ApplicationsTable({
                 <table className="applications-table">
                     <thead>
                     <tr>
-                        <th>COMPANY / ROLE</th>
-                        <th>DATE APPLIED</th>
-                        <th>EXPECTED SALARY (₹/YEAR)</th>
-                        <th>JOB POSTING</th>
-                        <th>STATUS</th>
-                        <th>ACTIONS</th>
+                        <th>Company and role</th>
+                        <th>Applied</th>
+                        <th>Salary (₹ per year)</th>
+                        <th>Job posting</th>
+                        <th>Status</th>
+                        <th>Actions</th>
                     </tr>
                     </thead>
 
@@ -171,9 +171,15 @@ export default function ApplicationsTable({
                         <tr>
                             <td colSpan="6" className="empty-state">
                                 <div className="empty-icon">▤</div>
-                                <strong>No applications found</strong>
+                                <strong>
+                                    {searchTerm.trim() !== "" || statusFilter !== "All"
+                                        ? "No applications match these filters"
+                                        : "No applications yet"}
+                                </strong>
                                 <p>
-                                    Try changing your search or add a new application.
+                                    {searchTerm.trim() !== "" || statusFilter !== "All"
+                                        ? "Try a different search or clear the status filter."
+                                        : "Use Add Application to log your first one."}
                                 </p>
                             </td>
                         </tr>
@@ -290,8 +296,11 @@ export default function ApplicationsTable({
 
             <div className="table-footer">
                 <span aria-live="polite">
-                    Showing {showingFrom}–{showingTo} of {totalApplications}{" "}
-                    {totalApplications === 1 ? "application" : "applications"}
+                    {totalApplications === 0
+                        ? "0 applications"
+                        : `Showing ${showingFrom}–${showingTo} of ${totalApplications} ${
+                            totalApplications === 1 ? "application" : "applications"
+                        }`}
                 </span>
 
                 {totalApplications > 0 && (

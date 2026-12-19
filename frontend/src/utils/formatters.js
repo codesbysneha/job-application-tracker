@@ -10,7 +10,7 @@ export function formatSalary(salary) {
         maximumFractionDigits: 0,
     }).format(Number(salary));
 
-    return `${formatted} / year`;
+    return formatted;
 }
 
 export function formatDate(dateString) {

@@ -98,8 +98,6 @@ export default function Sidebar({ activeSection, onNavigate }) {
                     </button>
                 </div>
 
-                <div className="workspace-label">WORKSPACE</div>
-
                 <nav
                     className="sidebar-nav"
                     aria-label="Main navigation"

@@ -1,31 +1,11 @@
 
+// Same four counts as before, with plain labels.
 const statDefinitions = [
-    {
-        key: "total",
-        label: "Total Applications",
-        icon: "▤",
-        description: "All applications tracked",
-    },
-    {
-        key: "interviews",
-        label: "Reached Interview Stage",
-        icon: "◷",
-        description: "Applications in interview or offer stage",
-    },
-    {
-        key: "offers",
-        label: "Offers Received",
-        icon: "✦",
-        description: "Successful applications",
-    },
-    {
-        key: "responses",
-        label: "Applications with a response",
-        icon: "↗",
-        description: "Moved beyond the applied stage",
-    },
+    { key: "total", label: "Applications" },
+    { key: "interviews", label: "At interview or offer stage" },
+    { key: "offers", label: "Offers" },
+    { key: "responses", label: "Heard back" },
 ];
-
 export default function StatsGrid({ applications }) {
     const stats = {
         total: applications.length,
@@ -51,15 +31,8 @@ export default function StatsGrid({ applications }) {
         <section className="stats-grid" aria-label="Application statistics">
             {statDefinitions.map((stat) => (
                 <article className="stat-card" key={stat.key}>
-                    <div className="stat-card-top">
-                        <span className="stat-label">{stat.label}</span>
-                        <span className="stat-icon" aria-hidden="true">
-                            {stat.icon}
-                        </span>
-                    </div>
-
+                    <span className="stat-label">{stat.label}</span>
                     <div className="stat-value">{stats[stat.key]}</div>
-                    <p className="stat-description">{stat.description}</p>
                 </article>
             ))}
         </section>

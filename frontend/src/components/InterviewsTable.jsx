@@ -364,13 +364,13 @@ export default function InterviewsTable({
                 <table className="applications-table interviews-table">
                     <thead>
                     <tr>
-                        <th>COMPANY / ROLE</th>
-                        <th>ROUND</th>
-                        <th>DATE & TIME</th>
-                        <th>STATUS</th>
-                        <th>MODE</th>
-                        <th>NOTES</th>
-                        <th>ACTIONS</th>
+                        <th>Company and role</th>
+                        <th>Round</th>
+                        <th>Date and time</th>
+                        <th>Status</th>
+                        <th>Mode</th>
+                        <th>Notes</th>
+                        <th>Actions</th>
                     </tr>
                     </thead>
 
