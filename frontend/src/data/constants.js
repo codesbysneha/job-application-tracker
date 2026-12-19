@@ -64,5 +64,6 @@ export function getEmptyForm() {
         status: "Applied",
         jobUrl: "",
         notes: "",
+        followUpDate: "",
     };
 }

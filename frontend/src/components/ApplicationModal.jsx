@@ -130,7 +130,7 @@ export default function ApplicationModal({
                         />
                     </div>
 
-                    <div className="form-field full-width">
+                    <div className="form-field">
                         <label htmlFor="status">Application status</label>
                         <select
                             id="status"
@@ -144,6 +144,18 @@ export default function ApplicationModal({
                                 </option>
                             ))}
                         </select>
+                    </div>
+
+                    <div className="form-field">
+                        <label htmlFor="followUpDate">Follow up on</label>
+                        <input
+                            id="followUpDate"
+                            name="followUpDate"
+                            type="date"
+                            value={form.followUpDate}
+                            onChange={handleChange}
+                            min={form.dateApplied}
+                        />
                     </div>
 
                     <div className="form-field full-width">

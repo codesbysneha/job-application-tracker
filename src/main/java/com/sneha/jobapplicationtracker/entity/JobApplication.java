@@ -65,6 +65,11 @@ public class JobApplication {
 
     @Size(max = 2000, message = "Notes cannot exceed 2000 characters")
     private String notes;
+
+    // Optional date to follow up with the company. Nullable, so existing
+    // rows need no migration.
+    private LocalDate followUpDate;
+
     @OneToMany(mappedBy = "application", cascade = CascadeType.REMOVE)
     private List<Interview> interviews = new ArrayList<>();
 
@@ -147,5 +152,13 @@ public class JobApplication {
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+
+    public LocalDate getFollowUpDate() {
+        return followUpDate;
+    }
+
+    public void setFollowUpDate(LocalDate followUpDate) {
+        this.followUpDate = followUpDate;
     }
 }

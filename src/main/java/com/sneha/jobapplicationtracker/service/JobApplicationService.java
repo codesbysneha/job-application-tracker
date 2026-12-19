@@ -7,6 +7,7 @@ import com.sneha.jobapplicationtracker.dto.PageResponse;
 
 import com.sneha.jobapplicationtracker.entity.JobApplication;
 import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
+import com.sneha.jobapplicationtracker.exception.BadRequestException;
 import com.sneha.jobapplicationtracker.exception.ResourceNotFoundException;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
 
@@ -16,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
@@ -223,6 +225,8 @@ public class JobApplicationService {
             JobApplicationRequest request,
             JobApplication application) {
 
+        validateFollowUpDate(request);
+
         application.setCompanyName(request.getCompanyName());
         application.setJobTitle(request.getJobTitle());
         application.setLocation(request.getLocation());
@@ -232,6 +236,30 @@ public class JobApplicationService {
         application.setJobUrl(request.getJobUrl());
         application.setSalary(request.getSalary());
         application.setNotes(request.getNotes());
+        application.setFollowUpDate(request.getFollowUpDate());
+    }
+
+    // A follow-up cannot come before the application, or be years away.
+    private void validateFollowUpDate(JobApplicationRequest request) {
+
+        LocalDate followUpDate = request.getFollowUpDate();
+
+        if (followUpDate == null) {
+            return;
+        }
+
+        if (request.getAppliedDate() != null
+                && followUpDate.isBefore(request.getAppliedDate())) {
+            throw new BadRequestException(
+                    "Follow-up date cannot be before the applied date."
+            );
+        }
+
+        if (followUpDate.isAfter(LocalDate.now().plusYears(2))) {
+            throw new BadRequestException(
+                    "Follow-up date cannot be more than 2 years away."
+            );
+        }
     }
 
     // CONVERT REQUEST DTO TO ENTITY
@@ -257,7 +285,8 @@ public class JobApplicationService {
                 application.getAppliedDate(),
                 application.getJobUrl(),
                 application.getSalary(),
-                application.getNotes()
+                application.getNotes(),
+                application.getFollowUpDate()
         );
     }
 }

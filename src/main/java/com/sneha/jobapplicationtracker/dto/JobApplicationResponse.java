@@ -18,7 +18,9 @@ public class JobApplicationResponse {
     private String jobUrl;
     private BigDecimal salary;
     private String notes;
+    private LocalDate followUpDate;
 
+    // Kept so code that does not care about follow-ups still compiles.
     public JobApplicationResponse(
             Long id,
             String companyName,
@@ -31,6 +33,23 @@ public class JobApplicationResponse {
             BigDecimal salary,
             String notes) {
 
+        this(id, companyName, jobTitle, location, jobType, status,
+                appliedDate, jobUrl, salary, notes, null);
+    }
+
+    public JobApplicationResponse(
+            Long id,
+            String companyName,
+            String jobTitle,
+            String location,
+            String jobType,
+            ApplicationStatus status,
+            LocalDate appliedDate,
+            String jobUrl,
+            BigDecimal salary,
+            String notes,
+            LocalDate followUpDate) {
+
         this.id = id;
         this.companyName = companyName;
         this.jobTitle = jobTitle;
@@ -41,6 +60,7 @@ public class JobApplicationResponse {
         this.jobUrl = jobUrl;
         this.salary = salary;
         this.notes = notes;
+        this.followUpDate = followUpDate;
     }
 
     // GETTERS
@@ -83,5 +103,9 @@ public class JobApplicationResponse {
 
     public String getNotes() {
         return notes;
+    }
+
+    public LocalDate getFollowUpDate() {
+        return followUpDate;
     }
 }

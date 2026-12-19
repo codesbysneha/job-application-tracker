@@ -12,6 +12,7 @@ function mapApplication(application) {
         company: application.companyName,
         role: application.jobTitle,
         dateApplied: application.appliedDate,
+        followUpDate: application.followUpDate || "",
     };
 }
 
@@ -32,6 +33,7 @@ function mapToBackend(application) {
         status: application.status,
         jobUrl: application.jobUrl || "",
         notes: application.notes || "",
+        followUpDate: application.followUpDate || null,
     };
 }
 

@@ -56,6 +56,9 @@ public class JobApplicationRequest {
     @Size(max = 2000, message = "Notes cannot exceed 2000 characters")
     private String notes;
 
+    // Optional. Checked against the applied date in the service.
+    private LocalDate followUpDate;
+
     // GETTERS AND SETTERS
 
     public String getCompanyName() {
@@ -128,5 +131,13 @@ public class JobApplicationRequest {
 
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+
+    public LocalDate getFollowUpDate() {
+        return followUpDate;
+    }
+
+    public void setFollowUpDate(LocalDate followUpDate) {
+        this.followUpDate = followUpDate;
     }
 }

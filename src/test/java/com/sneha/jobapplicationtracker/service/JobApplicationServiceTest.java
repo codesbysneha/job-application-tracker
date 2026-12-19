@@ -7,6 +7,7 @@ import com.sneha.jobapplicationtracker.dto.PageResponse;
 
 import com.sneha.jobapplicationtracker.entity.JobApplication;
 import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
+import com.sneha.jobapplicationtracker.exception.BadRequestException;
 import com.sneha.jobapplicationtracker.exception.ResourceNotFoundException;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
 
@@ -478,6 +479,77 @@ class JobApplicationServiceTest {
                 ApplicationStatus.APPLIED
         );
     }
+
+    // FOLLOW-UP DATE TESTS
+    @Test
+    void shouldSaveAFollowUpDate() {
+
+        JobApplicationRequest request = createRequest();
+        request.setFollowUpDate(LocalDate.now().plusDays(5));
+
+        when(jobApplicationRepository.save(any(JobApplication.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        JobApplicationResponse response =
+                jobApplicationService.saveJobApplication(request);
+
+        assertEquals(LocalDate.now().plusDays(5), response.getFollowUpDate());
+    }
+
+    @Test
+    void shouldAllowNoFollowUpDate() {
+
+        when(jobApplicationRepository.save(any(JobApplication.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        JobApplicationResponse response =
+                jobApplicationService.saveJobApplication(createRequest());
+
+        assertNull(response.getFollowUpDate());
+    }
+
+    @Test
+    void shouldRejectAFollowUpDateBeforeTheAppliedDate() {
+
+        JobApplicationRequest request = createRequest();
+        request.setAppliedDate(LocalDate.now());
+        request.setFollowUpDate(LocalDate.now().minusDays(1));
+
+        assertThrows(BadRequestException.class,
+                () -> jobApplicationService.saveJobApplication(request));
+
+        verify(jobApplicationRepository, never())
+                .save(any(JobApplication.class));
+    }
+
+    @Test
+    void shouldRejectAFollowUpDateMoreThanTwoYearsAway() {
+
+        JobApplicationRequest request = createRequest();
+        request.setFollowUpDate(LocalDate.now().plusYears(3));
+
+        assertThrows(BadRequestException.class,
+                () -> jobApplicationService.saveJobApplication(request));
+    }
+
+    @Test
+    void shouldClearAFollowUpDateOnUpdate() {
+
+        JobApplication existing = createApplication(1L);
+        existing.setFollowUpDate(LocalDate.now().plusDays(2));
+
+        JobApplicationRequest request = createRequest();
+        request.setFollowUpDate(null);
+
+        when(jobApplicationRepository.findById(1L))
+                .thenReturn(Optional.of(existing));
+
+        JobApplicationResponse response =
+                jobApplicationService.updateJobApplication(1L, request);
+
+        assertNull(response.getFollowUpDate());
+    }
+
 
     // HELPER: CREATE REQUEST DTO
     private JobApplicationRequest createRequest() {

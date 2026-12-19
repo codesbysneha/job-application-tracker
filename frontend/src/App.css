@@ -2667,3 +2667,91 @@ body {
   line-height: 1.6;
   color: var(--muted);
 }
+
+
+/* =========================
+   FOLLOW-UPS
+========================= */
+
+.followups {
+  margin-bottom: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.followups h2 {
+  margin: 0;
+  padding: 14px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.followups-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.followup-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.followup-row:first-child {
+  border-top: 0;
+}
+
+.followup-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.followup-main strong,
+.followup-main span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.followup-main span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.followup-when {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.followup-when.overdue {
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.followup-actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 700px) {
+  .followup-row {
+    grid-template-columns: 1fr auto;
+    row-gap: 8px;
+  }
+
+  .followup-actions {
+    grid-column: 1 / -1;
+  }
+
+  .followup-actions .edit-button {
+    flex: 1;
+    min-height: 44px;
+  }
+}
