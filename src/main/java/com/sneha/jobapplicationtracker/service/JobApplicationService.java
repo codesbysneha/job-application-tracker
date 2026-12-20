@@ -10,6 +10,7 @@ import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
 import com.sneha.jobapplicationtracker.exception.BadRequestException;
 import com.sneha.jobapplicationtracker.exception.ResourceNotFoundException;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
+import com.sneha.jobapplicationtracker.security.CurrentUser;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -28,13 +29,16 @@ public class JobApplicationService {
 
     private final JobApplicationRepository jobApplicationRepository;
     private final StatusHistoryService statusHistoryService;
+    private final CurrentUser currentUser;
 
     public JobApplicationService(
             JobApplicationRepository jobApplicationRepository,
-            StatusHistoryService statusHistoryService
+            StatusHistoryService statusHistoryService,
+            CurrentUser currentUser
     ) {
         this.jobApplicationRepository = jobApplicationRepository;
         this.statusHistoryService = statusHistoryService;
+        this.currentUser = currentUser;
     }
 
     // CREATE
@@ -60,7 +64,7 @@ public class JobApplicationService {
     // READ ALL
     public List<JobApplicationResponse> getAllApplications() {
 
-        return jobApplicationRepository.findAll()
+        return jobApplicationRepository.findAllByUserId(currentUser.id())
                 .stream()
                 .map(this::toResponse)
                 .toList();
@@ -71,7 +75,9 @@ public class JobApplicationService {
             Pageable pageable) {
 
         Page<JobApplicationResponse> page =
-                jobApplicationRepository.findAll(pageable)
+                jobApplicationRepository.findAllByUserId(
+                                currentUser.id(), pageable
+                        )
                         .map(this::toResponse);
 
         return new PageResponse<>(page);
@@ -80,7 +86,8 @@ public class JobApplicationService {
     // READ BY ID
     public JobApplicationResponse getApplicationById(Long id) {
 
-        return jobApplicationRepository.findById(id)
+        return jobApplicationRepository
+                .findByIdAndUserId(id, currentUser.id())
                 .map(this::toResponse)
                 .orElseThrow(() -> notFound(id));
     }
@@ -91,7 +98,8 @@ public class JobApplicationService {
             Long id, JobApplicationRequest request) {
 
         JobApplication application =
-                jobApplicationRepository.findById(id)
+                jobApplicationRepository
+                        .findByIdAndUserId(id, currentUser.id())
                         .orElseThrow(() -> notFound(id));
 
         ApplicationStatus previousStatus = application.getStatus();
@@ -112,7 +120,9 @@ public class JobApplicationService {
             String companyName) {
 
         return jobApplicationRepository
-                .findByCompanyNameContainingIgnoreCase(companyName)
+                .findByUserIdAndCompanyNameContainingIgnoreCase(
+                        currentUser.id(), companyName
+                )
                 .stream()
                 .map(this::toResponse)
                 .toList();
@@ -124,8 +134,8 @@ public class JobApplicationService {
 
         Page<JobApplicationResponse> page =
                 jobApplicationRepository
-                        .findByCompanyNameContainingIgnoreCase(
-                                companyName, pageable
+                        .findByUserIdAndCompanyNameContainingIgnoreCase(
+                                currentUser.id(), companyName, pageable
                         )
                         .map(this::toResponse);
 
@@ -136,7 +146,8 @@ public class JobApplicationService {
     public List<JobApplicationResponse> filterApplicationsByStatus(
             ApplicationStatus status) {
 
-        return jobApplicationRepository.findByStatus(status)
+        return jobApplicationRepository
+                .findByUserIdAndStatus(currentUser.id(), status)
                 .stream()
                 .map(this::toResponse)
                 .toList();
@@ -147,7 +158,8 @@ public class JobApplicationService {
             ApplicationStatus status, Pageable pageable) {
 
         Page<JobApplicationResponse> page =
-                jobApplicationRepository.findByStatus(status, pageable)
+                jobApplicationRepository
+                        .findByUserIdAndStatus(currentUser.id(), status, pageable)
                         .map(this::toResponse);
 
         return new PageResponse<>(page);
@@ -155,12 +167,13 @@ public class JobApplicationService {
 
     // GET TOTAL APPLICATIONS
     public long getTotalApplications() {
-        return jobApplicationRepository.count();
+        return jobApplicationRepository.countByUserId(currentUser.id());
     }
 
     // GET APPLICATION COUNT BY STATUS
     public long getApplicationsCountByStatus(ApplicationStatus status) {
-        return jobApplicationRepository.countByStatus(status);
+        return jobApplicationRepository
+                .countByUserIdAndStatus(currentUser.id(), status);
     }
 
     // DASHBOARD STATISTICS
@@ -207,7 +220,8 @@ public class JobApplicationService {
     public void deleteApplication(Long id) {
 
         JobApplication application =
-                jobApplicationRepository.findById(id)
+                jobApplicationRepository
+                        .findByIdAndUserId(id, currentUser.id())
                         .orElseThrow(() -> notFound(id));
 
         jobApplicationRepository.delete(application);
@@ -268,6 +282,9 @@ public class JobApplicationService {
         JobApplication application = new JobApplication();
 
         copyFields(request, application);
+
+        // The owner is always the logged-in user, never a value from the request.
+        application.setUser(currentUser.reference());
 
         return application;
     }

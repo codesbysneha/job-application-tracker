@@ -2,6 +2,7 @@
 package com.sneha.jobapplicationtracker.service;
 
 import com.sneha.jobapplicationtracker.dto.JobApplicationRequest;
+import com.sneha.jobapplicationtracker.security.CurrentUser;
 import com.sneha.jobapplicationtracker.dto.JobApplicationResponse;
 import com.sneha.jobapplicationtracker.dto.PageResponse;
 
@@ -12,6 +13,7 @@ import com.sneha.jobapplicationtracker.exception.ResourceNotFoundException;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import org.mockito.InjectMocks;
@@ -44,8 +46,18 @@ class JobApplicationServiceTest {
     @Mock
     private StatusHistoryService statusHistoryService;
 
+    @Mock
+    private CurrentUser currentUser;
+
+    private static final Long USER_ID = 7L;
+
     @InjectMocks
     private JobApplicationService jobApplicationService;
+
+    @BeforeEach
+    void setUpCurrentUser() {
+        lenient().when(currentUser.id()).thenReturn(USER_ID);
+    }
 
 
     // TEST 1: CREATE APPLICATION
@@ -84,7 +96,7 @@ class JobApplicationServiceTest {
 
         JobApplication application = createApplication(1L);
 
-        when(jobApplicationRepository.findAll())
+        when(jobApplicationRepository.findAllByUserId(USER_ID))
                 .thenReturn(List.of(application));
 
         List<JobApplicationResponse> responses =
@@ -93,7 +105,7 @@ class JobApplicationServiceTest {
         assertEquals(1, responses.size());
         assertEquals("Google", responses.get(0).getCompanyName());
 
-        verify(jobApplicationRepository).findAll();
+        verify(jobApplicationRepository).findAllByUserId(USER_ID);
     }
 
 
@@ -103,7 +115,7 @@ class JobApplicationServiceTest {
 
         JobApplication application = createApplication(1L);
 
-        when(jobApplicationRepository.findById(1L))
+        when(jobApplicationRepository.findByIdAndUserId(1L, USER_ID))
                 .thenReturn(Optional.of(application));
 
         JobApplicationResponse response =
@@ -112,7 +124,7 @@ class JobApplicationServiceTest {
         assertNotNull(response);
         assertEquals("Google", response.getCompanyName());
 
-        verify(jobApplicationRepository).findById(1L);
+        verify(jobApplicationRepository).findByIdAndUserId(1L, USER_ID);
     }
 
 
@@ -120,7 +132,7 @@ class JobApplicationServiceTest {
     @Test
     void shouldThrowExceptionWhenGettingMissingApplication() {
 
-        when(jobApplicationRepository.findById(99L))
+        when(jobApplicationRepository.findByIdAndUserId(99L, USER_ID))
                 .thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
@@ -133,7 +145,7 @@ class JobApplicationServiceTest {
                 exception.getMessage()
         );
 
-        verify(jobApplicationRepository).findById(99L);
+        verify(jobApplicationRepository).findByIdAndUserId(99L, USER_ID);
     }
 
 
@@ -149,7 +161,7 @@ class JobApplicationServiceTest {
         updatedRequest.setJobTitle("Backend Developer");
         updatedRequest.setStatus(ApplicationStatus.INTERVIEW);
 
-        when(jobApplicationRepository.findById(1L))
+        when(jobApplicationRepository.findByIdAndUserId(1L, USER_ID))
                 .thenReturn(Optional.of(existingApplication));
 
         JobApplicationResponse response =
@@ -165,7 +177,7 @@ class JobApplicationServiceTest {
                 response.getStatus()
         );
 
-        verify(jobApplicationRepository).findById(1L);
+        verify(jobApplicationRepository).findByIdAndUserId(1L, USER_ID);
 
         // The managed entity is updated directly inside the transaction.
         verify(jobApplicationRepository, never())
@@ -177,7 +189,7 @@ class JobApplicationServiceTest {
     @Test
     void shouldThrowExceptionWhenUpdatingMissingApplication() {
 
-        when(jobApplicationRepository.findById(99L))
+        when(jobApplicationRepository.findByIdAndUserId(99L, USER_ID))
                 .thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
@@ -192,7 +204,7 @@ class JobApplicationServiceTest {
                 exception.getMessage()
         );
 
-        verify(jobApplicationRepository).findById(99L);
+        verify(jobApplicationRepository).findByIdAndUserId(99L, USER_ID);
 
         verify(jobApplicationRepository, never())
                 .save(any(JobApplication.class));
@@ -206,7 +218,7 @@ class JobApplicationServiceTest {
         JobApplication application = createApplication(1L);
 
         when(jobApplicationRepository
-                .findByCompanyNameContainingIgnoreCase("Google"))
+                .findByUserIdAndCompanyNameContainingIgnoreCase(USER_ID, "Google"))
                 .thenReturn(List.of(application));
 
         List<JobApplicationResponse> responses =
@@ -218,7 +230,7 @@ class JobApplicationServiceTest {
         assertEquals("Google", responses.get(0).getCompanyName());
 
         verify(jobApplicationRepository)
-                .findByCompanyNameContainingIgnoreCase("Google");
+                .findByUserIdAndCompanyNameContainingIgnoreCase(USER_ID, "Google");
     }
 
 
@@ -228,7 +240,7 @@ class JobApplicationServiceTest {
 
         JobApplication application = createApplication(1L);
 
-        when(jobApplicationRepository.findByStatus(
+        when(jobApplicationRepository.findByUserIdAndStatus(USER_ID,
                 ApplicationStatus.APPLIED
         )).thenReturn(List.of(application));
 
@@ -244,7 +256,7 @@ class JobApplicationServiceTest {
         );
 
         verify(jobApplicationRepository)
-                .findByStatus(ApplicationStatus.APPLIED);
+                .findByUserIdAndStatus(USER_ID, ApplicationStatus.APPLIED);
     }
 
 
@@ -263,7 +275,7 @@ class JobApplicationServiceTest {
         Page<JobApplication> databasePage =
                 new PageImpl<>(List.of(application), pageable, 1);
 
-        when(jobApplicationRepository.findAll(pageable))
+        when(jobApplicationRepository.findAllByUserId(USER_ID, pageable))
                 .thenReturn(databasePage);
 
         PageResponse<JobApplicationResponse> response =
@@ -275,7 +287,7 @@ class JobApplicationServiceTest {
         assertEquals(1, response.getTotalElements());
         assertEquals(1, response.getTotalPages());
 
-        verify(jobApplicationRepository).findAll(pageable);
+        verify(jobApplicationRepository).findAllByUserId(USER_ID, pageable);
     }
 
 
@@ -283,29 +295,29 @@ class JobApplicationServiceTest {
     @Test
     void shouldGetDashboardStatistics() {
 
-        when(jobApplicationRepository.count()).thenReturn(4L);
+        when(jobApplicationRepository.countByUserId(USER_ID)).thenReturn(4L);
 
-        when(jobApplicationRepository.countByStatus(
+        when(jobApplicationRepository.countByUserIdAndStatus(USER_ID,
                 ApplicationStatus.APPLIED
         )).thenReturn(2L);
 
-        when(jobApplicationRepository.countByStatus(
+        when(jobApplicationRepository.countByUserIdAndStatus(USER_ID,
                 ApplicationStatus.ASSESSMENT
         )).thenReturn(1L);
 
-        when(jobApplicationRepository.countByStatus(
+        when(jobApplicationRepository.countByUserIdAndStatus(USER_ID,
                 ApplicationStatus.INTERVIEW
         )).thenReturn(2L);
 
-        when(jobApplicationRepository.countByStatus(
+        when(jobApplicationRepository.countByUserIdAndStatus(USER_ID,
                 ApplicationStatus.OFFERED
         )).thenReturn(0L);
 
-        when(jobApplicationRepository.countByStatus(
+        when(jobApplicationRepository.countByUserIdAndStatus(USER_ID,
                 ApplicationStatus.REJECTED
         )).thenReturn(0L);
 
-        when(jobApplicationRepository.countByStatus(
+        when(jobApplicationRepository.countByUserIdAndStatus(USER_ID,
                 ApplicationStatus.WITHDRAWN
         )).thenReturn(0L);
 
@@ -328,14 +340,14 @@ class JobApplicationServiceTest {
 
         JobApplication application = createApplication(1L);
 
-        when(jobApplicationRepository.findById(1L))
+        when(jobApplicationRepository.findByIdAndUserId(1L, USER_ID))
                 .thenReturn(Optional.of(application));
 
         assertDoesNotThrow(
                 () -> jobApplicationService.deleteApplication(1L)
         );
 
-        verify(jobApplicationRepository).findById(1L);
+        verify(jobApplicationRepository).findByIdAndUserId(1L, USER_ID);
         verify(jobApplicationRepository).delete(application);
     }
 
@@ -344,7 +356,7 @@ class JobApplicationServiceTest {
     @Test
     void shouldThrowExceptionWhenDeletingMissingApplication() {
 
-        when(jobApplicationRepository.findById(99L))
+        when(jobApplicationRepository.findByIdAndUserId(99L, USER_ID))
                 .thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
@@ -357,7 +369,7 @@ class JobApplicationServiceTest {
                 exception.getMessage()
         );
 
-        verify(jobApplicationRepository).findById(99L);
+        verify(jobApplicationRepository).findByIdAndUserId(99L, USER_ID);
 
         verify(jobApplicationRepository, never())
                 .delete(any(JobApplication.class));
@@ -376,7 +388,7 @@ class JobApplicationServiceTest {
                 new PageImpl<>(List.of(application), pageable, 1);
 
         when(jobApplicationRepository
-                .findByCompanyNameContainingIgnoreCase(
+                .findByUserIdAndCompanyNameContainingIgnoreCase(USER_ID,
                         "Google", pageable
                 )).thenReturn(databasePage);
 
@@ -401,7 +413,7 @@ class JobApplicationServiceTest {
         Page<JobApplication> databasePage =
                 new PageImpl<>(List.of(application), pageable, 1);
 
-        when(jobApplicationRepository.findByStatus(
+        when(jobApplicationRepository.findByUserIdAndStatus(USER_ID,
                 ApplicationStatus.APPLIED, pageable
         )).thenReturn(databasePage);
 
@@ -446,7 +458,7 @@ class JobApplicationServiceTest {
         JobApplicationRequest request = createRequest();
         request.setStatus(ApplicationStatus.OFFERED);
 
-        when(jobApplicationRepository.findById(1L))
+        when(jobApplicationRepository.findByIdAndUserId(1L, USER_ID))
                 .thenReturn(Optional.of(existing));
 
         jobApplicationService.updateJobApplication(1L, request);
@@ -468,7 +480,7 @@ class JobApplicationServiceTest {
         JobApplicationRequest request = createRequest();
         request.setCompanyName("Changed Company");
 
-        when(jobApplicationRepository.findById(1L))
+        when(jobApplicationRepository.findByIdAndUserId(1L, USER_ID))
                 .thenReturn(Optional.of(existing));
 
         jobApplicationService.updateJobApplication(1L, request);
@@ -541,7 +553,7 @@ class JobApplicationServiceTest {
         JobApplicationRequest request = createRequest();
         request.setFollowUpDate(null);
 
-        when(jobApplicationRepository.findById(1L))
+        when(jobApplicationRepository.findByIdAndUserId(1L, USER_ID))
                 .thenReturn(Optional.of(existing));
 
         JobApplicationResponse response =

@@ -11,6 +11,7 @@ import com.sneha.jobapplicationtracker.exception.BadRequestException;
 import com.sneha.jobapplicationtracker.exception.ResourceNotFoundException;
 import com.sneha.jobapplicationtracker.repository.InterviewRepository;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
+import com.sneha.jobapplicationtracker.security.CurrentUser;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,19 +28,24 @@ public class InterviewService {
     private final JobApplicationRepository jobApplicationRepository;
     private final StatusHistoryService statusHistoryService;
 
+    private final CurrentUser currentUser;
+
     public InterviewService(
             InterviewRepository interviewRepository,
             JobApplicationRepository jobApplicationRepository,
-            StatusHistoryService statusHistoryService
+            StatusHistoryService statusHistoryService,
+            CurrentUser currentUser
     ) {
         this.interviewRepository = interviewRepository;
         this.jobApplicationRepository = jobApplicationRepository;
         this.statusHistoryService = statusHistoryService;
+        this.currentUser = currentUser;
     }
 
     @Transactional(readOnly = true)
     public List<InterviewResponse> getAllInterviews() {
-        return interviewRepository.findAllByOrderByScheduledAtAsc()
+        return interviewRepository
+                .findAllByApplicationUserIdOrderByScheduledAtAsc(currentUser.id())
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
@@ -159,14 +165,16 @@ public class InterviewService {
     }
 
     private Interview findInterview(Long id) {
-        return interviewRepository.findById(id)
+        return interviewRepository
+                .findByIdAndApplicationUserId(id, currentUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Interview not found with ID: " + id
                 ));
     }
 
     private JobApplication findApplication(Long applicationId) {
-        return jobApplicationRepository.findById(applicationId)
+        return jobApplicationRepository
+                .findByIdAndUserId(applicationId, currentUser.id())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Job application not found with ID: " + applicationId
                 ));

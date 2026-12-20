@@ -6,6 +6,7 @@ import com.sneha.jobapplicationtracker.dto.MarketAnalyticsResponse.SalaryBucket;
 import com.sneha.jobapplicationtracker.dto.MarketAnalyticsResponse.SalarySummary;
 import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
+import com.sneha.jobapplicationtracker.security.CurrentUser;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -87,18 +88,25 @@ public class MarketAnalyticsService {
     }
 
     private final JobApplicationRepository applicationRepository;
+    private final CurrentUser currentUser;
 
-    public MarketAnalyticsService(JobApplicationRepository applicationRepository) {
+    public MarketAnalyticsService(
+            JobApplicationRepository applicationRepository,
+            CurrentUser currentUser
+    ) {
         this.applicationRepository = applicationRepository;
+        this.currentUser = currentUser;
     }
 
     @Transactional(readOnly = true)
     public MarketAnalyticsResponse getMarketAnalytics() {
 
-        List<Object[]> rows = applicationRepository.findIdLocationAndSalary();
+        Long userId = currentUser.id();
+
+        List<Object[]> rows = applicationRepository.findIdLocationAndSalary(userId);
 
         Set<Long> reachedInterview = new HashSet<>(
-                applicationRepository.findIdsReachedInterviewStage(List.of(
+                applicationRepository.findIdsReachedInterviewStage(userId, List.of(
                         ApplicationStatus.INTERVIEW,
                         ApplicationStatus.OFFERED
                 ))
@@ -106,6 +114,7 @@ public class MarketAnalyticsService {
 
         Set<Long> receivedOffer = new HashSet<>(
                 applicationRepository.findIdsEverReachedStatus(
+                        userId,
                         List.of(ApplicationStatus.OFFERED)
                 )
         );

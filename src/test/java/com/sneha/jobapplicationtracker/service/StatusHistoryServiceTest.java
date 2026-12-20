@@ -1,6 +1,7 @@
 package com.sneha.jobapplicationtracker.service;
 
 import com.sneha.jobapplicationtracker.dto.StatusHistoryResponse;
+import com.sneha.jobapplicationtracker.security.CurrentUser;
 import com.sneha.jobapplicationtracker.entity.JobApplication;
 import com.sneha.jobapplicationtracker.entity.StatusHistory;
 import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
@@ -10,6 +11,7 @@ import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
 import com.sneha.jobapplicationtracker.repository.StatusHistoryRepository;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import org.mockito.ArgumentCaptor;
@@ -33,8 +35,18 @@ class StatusHistoryServiceTest {
     @Mock
     private JobApplicationRepository jobApplicationRepository;
 
+    @Mock
+    private CurrentUser currentUser;
+
+    private static final Long USER_ID = 7L;
+
     @InjectMocks
     private StatusHistoryService statusHistoryService;
+
+    @BeforeEach
+    void setUpCurrentUser() {
+        lenient().when(currentUser.id()).thenReturn(USER_ID);
+    }
 
     @Test
     void recordChangeSavesOldAndNewStatus() {
@@ -106,7 +118,7 @@ class StatusHistoryServiceTest {
 
         JobApplication application = new JobApplication();
 
-        when(jobApplicationRepository.existsById(5L)).thenReturn(true);
+        when(jobApplicationRepository.existsByIdAndUserId(5L, USER_ID)).thenReturn(true);
         when(statusHistoryRepository
                 .findByApplicationIdOrderByChangedAtAscIdAsc(5L))
                 .thenReturn(List.of(
@@ -133,7 +145,7 @@ class StatusHistoryServiceTest {
 
     @Test
     void getTimelineThrowsWhenTheApplicationDoesNotExist() {
-        when(jobApplicationRepository.existsById(99L)).thenReturn(false);
+        when(jobApplicationRepository.existsByIdAndUserId(99L, USER_ID)).thenReturn(false);
 
         ResourceNotFoundException exception = assertThrows(
                 ResourceNotFoundException.class,

@@ -8,6 +8,7 @@ import com.sneha.jobapplicationtracker.enums.StatusChangeSource;
 import com.sneha.jobapplicationtracker.exception.ResourceNotFoundException;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
 import com.sneha.jobapplicationtracker.repository.StatusHistoryRepository;
+import com.sneha.jobapplicationtracker.security.CurrentUser;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,12 +22,16 @@ public class StatusHistoryService {
     private final StatusHistoryRepository statusHistoryRepository;
     private final JobApplicationRepository jobApplicationRepository;
 
+    private final CurrentUser currentUser;
+
     public StatusHistoryService(
             StatusHistoryRepository statusHistoryRepository,
-            JobApplicationRepository jobApplicationRepository
+            JobApplicationRepository jobApplicationRepository,
+            CurrentUser currentUser
     ) {
         this.statusHistoryRepository = statusHistoryRepository;
         this.jobApplicationRepository = jobApplicationRepository;
+        this.currentUser = currentUser;
     }
 
     // Records a status change. It joins the caller's transaction, so the
@@ -53,7 +58,10 @@ public class StatusHistoryService {
 
     @Transactional(readOnly = true)
     public List<StatusHistoryResponse> getTimeline(Long applicationId) {
-        if (!jobApplicationRepository.existsById(applicationId)) {
+        // Another user's application looks exactly like a missing one.
+        if (!jobApplicationRepository.existsByIdAndUserId(
+                applicationId, currentUser.id()
+        )) {
             throw new ResourceNotFoundException(
                     "Application not found with ID: " + applicationId
             );

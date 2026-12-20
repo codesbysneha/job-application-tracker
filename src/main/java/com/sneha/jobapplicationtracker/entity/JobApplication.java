@@ -70,6 +70,12 @@ public class JobApplication {
     // rows need no migration.
     private LocalDate followUpDate;
 
+    // The owner. Interviews and status history belong to a user through
+    // their application. It is never read from a request.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
     @OneToMany(mappedBy = "application", cascade = CascadeType.REMOVE)
     private List<Interview> interviews = new ArrayList<>();
 
@@ -160,5 +166,13 @@ public class JobApplication {
 
     public void setFollowUpDate(LocalDate followUpDate) {
         this.followUpDate = followUpDate;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
     }
 }

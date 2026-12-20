@@ -2,6 +2,7 @@
 package com.sneha.jobapplicationtracker.service;
 
 import com.sneha.jobapplicationtracker.dto.InterviewRequest;
+import com.sneha.jobapplicationtracker.security.CurrentUser;
 import com.sneha.jobapplicationtracker.dto.InterviewResponse;
 import com.sneha.jobapplicationtracker.entity.Interview;
 import com.sneha.jobapplicationtracker.entity.JobApplication;
@@ -44,6 +45,11 @@ class InterviewServiceTest {
     @Mock
     private StatusHistoryService statusHistoryService;
 
+    @Mock
+    private CurrentUser currentUser;
+
+    private static final Long USER_ID = 7L;
+
     @InjectMocks
     private InterviewService interviewService;
 
@@ -51,6 +57,8 @@ class InterviewServiceTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(currentUser.id()).thenReturn(USER_ID);
+
         application = new JobApplication();
 
         ReflectionTestUtils.setField(application, "id", 2L);
@@ -68,7 +76,7 @@ class InterviewServiceTest {
 
         Interview interview = createInterview(1L);
 
-        when(interviewRepository.findAllByOrderByScheduledAtAsc())
+        when(interviewRepository.findAllByApplicationUserIdOrderByScheduledAtAsc(USER_ID))
                 .thenReturn(List.of(interview));
 
         List<InterviewResponse> result =
@@ -77,7 +85,7 @@ class InterviewServiceTest {
         assertEquals(1, result.size());
         assertEquals("Microsoft", result.get(0).getCompanyName());
 
-        verify(interviewRepository).findAllByOrderByScheduledAtAsc();
+        verify(interviewRepository).findAllByApplicationUserIdOrderByScheduledAtAsc(USER_ID);
     }
 
     // TEST 2: CREATE INTERVIEW AND MOVE APPLIED TO INTERVIEW
@@ -86,7 +94,7 @@ class InterviewServiceTest {
 
         InterviewRequest request = createRequest();
 
-        when(jobApplicationRepository.findById(2L))
+        when(jobApplicationRepository.findByIdAndUserId(2L, USER_ID))
                 .thenReturn(Optional.of(application));
 
         when(interviewRepository.save(any(Interview.class)))
@@ -115,7 +123,7 @@ class InterviewServiceTest {
         InterviewRequest request = createRequest();
         request.setStatus(InterviewStatus.CANCELLED);
 
-        when(jobApplicationRepository.findById(2L))
+        when(jobApplicationRepository.findByIdAndUserId(2L, USER_ID))
                 .thenReturn(Optional.of(application));
 
         when(interviewRepository.save(any(Interview.class)))
@@ -131,7 +139,7 @@ class InterviewServiceTest {
     @Test
     void createInterviewRecordsStatusHistoryWhenStatusChanges() {
 
-        when(jobApplicationRepository.findById(2L))
+        when(jobApplicationRepository.findByIdAndUserId(2L, USER_ID))
                 .thenReturn(Optional.of(application));
 
         when(interviewRepository.save(any(Interview.class)))
@@ -152,7 +160,7 @@ class InterviewServiceTest {
 
         application.setStatus(ApplicationStatus.INTERVIEW);
 
-        when(jobApplicationRepository.findById(2L))
+        when(jobApplicationRepository.findByIdAndUserId(2L, USER_ID))
                 .thenReturn(Optional.of(application));
 
         when(interviewRepository.save(any(Interview.class)))
@@ -169,7 +177,7 @@ class InterviewServiceTest {
 
         application.setStatus(ApplicationStatus.ASSESSMENT);
 
-        when(jobApplicationRepository.findById(2L))
+        when(jobApplicationRepository.findByIdAndUserId(2L, USER_ID))
                 .thenReturn(Optional.of(application));
 
         when(interviewRepository.save(any(Interview.class)))
@@ -187,7 +195,7 @@ class InterviewServiceTest {
 
         application.setStatus(ApplicationStatus.INTERVIEW);
 
-        when(jobApplicationRepository.findById(2L))
+        when(jobApplicationRepository.findByIdAndUserId(2L, USER_ID))
                 .thenReturn(Optional.of(application));
 
         when(interviewRepository.save(any(Interview.class)))
@@ -204,7 +212,7 @@ class InterviewServiceTest {
 
         application.setStatus(ApplicationStatus.OFFERED);
 
-        when(jobApplicationRepository.findById(2L))
+        when(jobApplicationRepository.findByIdAndUserId(2L, USER_ID))
                 .thenReturn(Optional.of(application));
 
         BadRequestException exception = assertThrows(
@@ -225,7 +233,7 @@ class InterviewServiceTest {
 
         application.setStatus(ApplicationStatus.REJECTED);
 
-        when(jobApplicationRepository.findById(2L))
+        when(jobApplicationRepository.findByIdAndUserId(2L, USER_ID))
                 .thenReturn(Optional.of(application));
 
         BadRequestException exception = assertThrows(
@@ -247,7 +255,7 @@ class InterviewServiceTest {
 
         application.setStatus(ApplicationStatus.WITHDRAWN);
 
-        when(jobApplicationRepository.findById(2L))
+        when(jobApplicationRepository.findByIdAndUserId(2L, USER_ID))
                 .thenReturn(Optional.of(application));
 
         BadRequestException exception = assertThrows(
@@ -269,7 +277,7 @@ class InterviewServiceTest {
 
         InterviewRequest request = createRequest();
 
-        when(jobApplicationRepository.findById(2L))
+        when(jobApplicationRepository.findByIdAndUserId(2L, USER_ID))
                 .thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
@@ -294,7 +302,7 @@ class InterviewServiceTest {
 
         request.setRound(InterviewRound.FINAL);
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.of(interview));
 
         when(interviewRepository.save(any(Interview.class)))
@@ -319,7 +327,7 @@ class InterviewServiceTest {
         InterviewRequest request = createRequest();
         request.setStatus(InterviewStatus.COMPLETED);
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.of(interview));
 
         when(interviewRepository.save(any(Interview.class)))
@@ -340,7 +348,7 @@ class InterviewServiceTest {
         interview.setStatus(InterviewStatus.POSTPONED);
         InterviewRequest request = createRequest();
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.of(interview));
 
         when(interviewRepository.save(any(Interview.class)))
@@ -362,7 +370,7 @@ class InterviewServiceTest {
 
         request.setNotes("Updated interview notes");
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.of(interview));
 
         when(interviewRepository.save(any(Interview.class)))
@@ -389,7 +397,7 @@ class InterviewServiceTest {
 
         request.setNotes("Updated interview notes");
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.of(interview));
 
         when(interviewRepository.save(any(Interview.class)))
@@ -411,7 +419,7 @@ class InterviewServiceTest {
 
         InterviewRequest request = createRequest();
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
@@ -436,10 +444,10 @@ class InterviewServiceTest {
 
         request.setApplicationId(99L);
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.of(interview));
 
-        when(jobApplicationRepository.findById(99L))
+        when(jobApplicationRepository.findByIdAndUserId(99L, USER_ID))
                 .thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
@@ -472,10 +480,10 @@ class InterviewServiceTest {
         InterviewRequest request = createRequest();
         request.setApplicationId(3L);
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.of(interview));
 
-        when(jobApplicationRepository.findById(3L))
+        when(jobApplicationRepository.findByIdAndUserId(3L, USER_ID))
                 .thenReturn(Optional.of(anotherApplication));
 
         when(interviewRepository.save(any(Interview.class)))
@@ -508,10 +516,10 @@ class InterviewServiceTest {
         InterviewRequest request = createRequest();
         request.setApplicationId(3L);
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.of(interview));
 
-        when(jobApplicationRepository.findById(3L))
+        when(jobApplicationRepository.findByIdAndUserId(3L, USER_ID))
                 .thenReturn(Optional.of(rejectedApplication));
 
         assertThrows(
@@ -537,10 +545,10 @@ class InterviewServiceTest {
         InterviewRequest request = createRequest();
         request.setApplicationId(3L);
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.of(interview));
 
-        when(jobApplicationRepository.findById(3L))
+        when(jobApplicationRepository.findByIdAndUserId(3L, USER_ID))
                 .thenReturn(Optional.of(withdrawnApplication));
 
         assertThrows(
@@ -567,10 +575,10 @@ class InterviewServiceTest {
         InterviewRequest request = createRequest();
         request.setApplicationId(3L);
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.of(interview));
 
-        when(jobApplicationRepository.findById(3L))
+        when(jobApplicationRepository.findByIdAndUserId(3L, USER_ID))
                 .thenReturn(Optional.of(offeredApplication));
 
         BadRequestException exception = assertThrows(
@@ -594,7 +602,7 @@ class InterviewServiceTest {
 
         Interview interview = createInterview(1L);
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.of(interview));
 
         assertDoesNotThrow(
@@ -612,7 +620,7 @@ class InterviewServiceTest {
 
         Interview interview = createInterview(1L);
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.of(interview));
 
         interviewService.deleteInterview(1L);
@@ -625,7 +633,7 @@ class InterviewServiceTest {
     @Test
     void deleteInterviewThrowsWhenInterviewDoesNotExist() {
 
-        when(interviewRepository.findById(1L))
+        when(interviewRepository.findByIdAndApplicationUserId(1L, USER_ID))
                 .thenReturn(Optional.empty());
 
         ResourceNotFoundException exception = assertThrows(
@@ -651,7 +659,7 @@ class InterviewServiceTest {
                 LocalDate.now().minusYears(1).atStartOfDay()
         );
 
-        when(jobApplicationRepository.findById(2L))
+        when(jobApplicationRepository.findByIdAndUserId(2L, USER_ID))
                 .thenReturn(Optional.of(application));
 
         when(interviewRepository.save(any(Interview.class)))
@@ -674,7 +682,7 @@ class InterviewServiceTest {
                 LocalDate.now().plusYears(5).atTime(23, 59)
         );
 
-        when(jobApplicationRepository.findById(2L))
+        when(jobApplicationRepository.findByIdAndUserId(2L, USER_ID))
                 .thenReturn(Optional.of(application));
 
         when(interviewRepository.save(any(Interview.class)))

@@ -6,6 +6,7 @@ import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
 import com.sneha.jobapplicationtracker.enums.InterviewStatus;
 import com.sneha.jobapplicationtracker.repository.InterviewRepository;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
+import com.sneha.jobapplicationtracker.security.CurrentUser;
 
 import org.springframework.stereotype.Service;
 
@@ -35,13 +36,16 @@ public class AnalyticsService {
 
     private final JobApplicationRepository applicationRepository;
     private final InterviewRepository interviewRepository;
+    private final CurrentUser currentUser;
 
     public AnalyticsService(
             JobApplicationRepository applicationRepository,
-            InterviewRepository interviewRepository
+            InterviewRepository interviewRepository,
+            CurrentUser currentUser
     ) {
         this.applicationRepository = applicationRepository;
         this.interviewRepository = interviewRepository;
+        this.currentUser = currentUser;
     }
 
     public AnalyticsResponse getAnalytics() {
@@ -49,15 +53,19 @@ public class AnalyticsService {
     }
 
     AnalyticsResponse buildAnalytics(LocalDate today) {
+        // Every number below is calculated from this user's data only.
+        Long userId = currentUser.id();
+
         return new AnalyticsResponse(
-                buildWeeklyCounts(today),
-                buildStatusDistribution(),
-                buildFunnel(),
-                buildInsights(today)
+                buildWeeklyCounts(userId, today),
+                buildStatusDistribution(userId),
+                buildFunnel(userId),
+                buildInsights(userId, today)
         );
     }
 
     private List<AnalyticsResponse.WeeklyCount> buildWeeklyCounts(
+            Long userId,
             LocalDate today
     ) {
         LocalDate currentWeekStart = today.with(
@@ -66,7 +74,7 @@ public class AnalyticsService {
         LocalDate firstWeekStart = currentWeekStart.minusWeeks(WEEKS - 1);
 
         List<LocalDate> appliedDates =
-                applicationRepository.findAppliedDatesFrom(firstWeekStart);
+                applicationRepository.findAppliedDatesFrom(userId, firstWeekStart);
 
         Map<LocalDate, Long> weeklyCounts = new HashMap<>();
 
@@ -90,11 +98,13 @@ public class AnalyticsService {
         return result;
     }
 
-    private List<AnalyticsResponse.StatusCount> buildStatusDistribution() {
+    private List<AnalyticsResponse.StatusCount> buildStatusDistribution(
+            Long userId
+    ) {
         Map<ApplicationStatus, Long> counts =
                 new EnumMap<>(ApplicationStatus.class);
 
-        for (Object[] row : applicationRepository.countGroupedByStatus()) {
+        for (Object[] row : applicationRepository.countGroupedByStatus(userId)) {
             counts.put((ApplicationStatus) row[0], (Long) row[1]);
         }
 
@@ -111,12 +121,13 @@ public class AnalyticsService {
         return result;
     }
 
-    private AnalyticsResponse.Funnel buildFunnel() {
-        long total = applicationRepository.count();
+    private AnalyticsResponse.Funnel buildFunnel(Long userId) {
+        long total = applicationRepository.countByUserId(userId);
 
         // Offers received = currently Offered, or the status history shows an
         // offer at some point (for example, an offer that was later withdrawn).
         long offers = applicationRepository.countEverReachedStatus(
+                userId,
                 List.of(ApplicationStatus.OFFERED)
         );
 
@@ -125,6 +136,7 @@ public class AnalyticsService {
         // some point. Each application is counted once, so an application
         // that went Interview -> Rejected still counts.
         long reachedInterview = applicationRepository.countReachedInterviewStage(
+                userId,
                 List.of(
                         ApplicationStatus.INTERVIEW,
                         ApplicationStatus.OFFERED
@@ -142,18 +154,22 @@ public class AnalyticsService {
         );
     }
 
-    private AnalyticsResponse.Insights buildInsights(LocalDate today) {
+    private AnalyticsResponse.Insights buildInsights(
+            Long userId,
+            LocalDate today
+    ) {
         return new AnalyticsResponse.Insights(
-                averageDaysToFirstInterview(today),
-                interviewRepository.count()
+                averageDaysToFirstInterview(userId, today),
+                interviewRepository.countByApplicationUserId(userId)
         );
     }
 
-    private Double averageDaysToFirstInterview(LocalDate today) {
+    private Double averageDaysToFirstInterview(Long userId, LocalDate today) {
         long totalDays = 0;
         int counted = 0;
 
         for (Object[] row : interviewRepository.findAppliedDateAndFirstInterview(
+                userId,
                 NOT_A_FIRST_INTERVIEW
         )) {
             LocalDate applied = (LocalDate) row[0];

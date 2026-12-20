@@ -1,10 +1,12 @@
 package com.sneha.jobapplicationtracker.service;
 
 import com.sneha.jobapplicationtracker.dto.MarketAnalyticsResponse;
+import com.sneha.jobapplicationtracker.security.CurrentUser;
 import com.sneha.jobapplicationtracker.dto.MarketAnalyticsResponse.LocationStat;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import org.mockito.InjectMocks;
@@ -17,6 +19,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -25,8 +29,18 @@ class MarketAnalyticsServiceTest {
     @Mock
     private JobApplicationRepository applicationRepository;
 
+    @Mock
+    private CurrentUser currentUser;
+
+    private static final Long USER_ID = 7L;
+
     @InjectMocks
     private MarketAnalyticsService service;
+
+    @BeforeEach
+    void setUpCurrentUser() {
+        lenient().when(currentUser.id()).thenReturn(USER_ID);
+    }
 
     private static Object[] row(long id, String location, String salary) {
         return new Object[]{
@@ -37,7 +51,7 @@ class MarketAnalyticsServiceTest {
     }
 
     private void rows(Object[]... rows) {
-        when(applicationRepository.findIdLocationAndSalary())
+        when(applicationRepository.findIdLocationAndSalary(USER_ID))
                 .thenReturn(List.of(rows));
     }
 
@@ -113,9 +127,9 @@ class MarketAnalyticsServiceTest {
                 row(4, "Pune", null)
         );
 
-        when(applicationRepository.findIdsReachedInterviewStage(any()))
+        when(applicationRepository.findIdsReachedInterviewStage(eq(USER_ID), any()))
                 .thenReturn(List.of(1L, 2L, 4L));
-        when(applicationRepository.findIdsEverReachedStatus(any()))
+        when(applicationRepository.findIdsEverReachedStatus(eq(USER_ID), any()))
                 .thenReturn(List.of(2L));
 
         List<LocationStat> locations = service.getMarketAnalytics().locations();
@@ -214,7 +228,7 @@ class MarketAnalyticsServiceTest {
             data.add(row(i + 1, cities[i], null));
         }
 
-        when(applicationRepository.findIdLocationAndSalary()).thenReturn(data);
+        when(applicationRepository.findIdLocationAndSalary(USER_ID)).thenReturn(data);
 
         List<LocationStat> locations = service.getMarketAnalytics().locations();
 

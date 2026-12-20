@@ -7,9 +7,13 @@ import com.sneha.jobapplicationtracker.entity.StatusHistory;
 import com.sneha.jobapplicationtracker.enums.ApplicationStatus;
 import com.sneha.jobapplicationtracker.enums.StatusChangeSource;
 import com.sneha.jobapplicationtracker.repository.JobApplicationRepository;
+import com.sneha.jobapplicationtracker.repository.UserRepository;
+import com.sneha.jobapplicationtracker.entity.User;
 import com.sneha.jobapplicationtracker.repository.StatusHistoryRepository;
+import com.sneha.jobapplicationtracker.support.TestSecurity;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,14 +39,30 @@ class MarketAnalyticsIntegrationTest {
     private JobApplicationRepository jobApplicationRepository;
 
     @Autowired
+    private UserRepository userRepository;
+
+    // Every application below belongs to this user, who is also the logged-in
+    // user while the test runs.
+    private User owner;
+
+    @Autowired
     private StatusHistoryRepository statusHistoryRepository;
 
     private final List<Long> createdIds = new ArrayList<>();
+
+    @BeforeEach
+    void setUpOwner() {
+        owner = TestSecurity.createUser(userRepository, "owner");
+        TestSecurity.loginAs(owner);
+    }
 
     @AfterEach
     void cleanUp() {
         createdIds.forEach(jobApplicationRepository::deleteById);
         jobApplicationRepository.flush();
+        userRepository.delete(owner);
+        userRepository.flush();
+        TestSecurity.logout();
     }
 
     @Test
@@ -101,6 +121,7 @@ class MarketAnalyticsIntegrationTest {
             ApplicationStatus status
     ) {
         JobApplication application = new JobApplication();
+        application.setUser(owner);
 
         application.setCompanyName("Company");
         application.setJobTitle("Developer");
