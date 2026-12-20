@@ -102,6 +102,28 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
+    // HANDLE CONFLICTS (for example a duplicate email)
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<Map<String, String>> handleConflict(
+            ConflictException exception) {
+
+        Map<String, String> error = new LinkedHashMap<>();
+        error.put("error", exception.getMessage());
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
+    // HANDLE FAILED LOGINS
+    @ExceptionHandler(AuthenticationFailedException.class)
+    public ResponseEntity<Map<String, String>> handleAuthenticationFailed(
+            AuthenticationFailedException exception) {
+
+        Map<String, String> error = new LinkedHashMap<>();
+        error.put("error", exception.getMessage());
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+    }
+
     // HANDLE INVALID REQUESTS
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<Map<String, String>> handleBadRequest(
