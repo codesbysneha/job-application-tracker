@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,6 +44,9 @@ class AuthServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
 
     private AuthService authService;
@@ -50,7 +54,62 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         authService = new AuthService(
-                userRepository, encoder, new JwtService(SECRET, 60));
+                userRepository, encoder, new JwtService(SECRET, 60),
+                refreshTokenService);
+
+        lenient().when(refreshTokenService.issue(any(User.class)))
+                .thenReturn("refresh-token-for-tests");
+    }
+
+    @Test
+    void registerAndLoginReturnARefreshToken() {
+        when(userRepository.existsByEmail("sneha@example.com")).thenReturn(false);
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> {
+            User user = invocation.getArgument(0);
+            ReflectionTestUtils.setField(user, "id", 5L);
+            return user;
+        });
+        when(userRepository.findByEmail("sneha@example.com"))
+                .thenReturn(Optional.of(savedUser("sneha@example.com")));
+
+        AuthResponse registered = authService.register(
+                new RegisterRequest("sneha@example.com", PASSWORD));
+        AuthResponse loggedIn = authService.login(
+                new LoginRequest("sneha@example.com", PASSWORD));
+
+        assertEquals("refresh-token-for-tests", registered.refreshToken());
+        assertEquals("refresh-token-for-tests", loggedIn.refreshToken());
+    }
+
+    @Test
+    void refreshReturnsNewTokensForTheSameUser() {
+        User user = savedUser("sneha@example.com");
+
+        when(refreshTokenService.rotate("old-refresh-token"))
+                .thenReturn(new RefreshTokenService.Rotation(user, "new-refresh-token"));
+
+        AuthResponse response = authService.refresh("old-refresh-token");
+
+        assertEquals("new-refresh-token", response.refreshToken());
+        assertEquals("sneha@example.com", response.email());
+        assertFalse(response.token().isBlank());
+    }
+
+    @Test
+    void refreshPassesARejectedTokenThrough() {
+        when(refreshTokenService.rotate("bad"))
+                .thenThrow(new AuthenticationFailedException("Your session has ended."));
+
+        assertThrows(
+                AuthenticationFailedException.class,
+                () -> authService.refresh("bad"));
+    }
+
+    @Test
+    void logoutRevokesTheRefreshToken() {
+        authService.logout("some-refresh-token");
+
+        verify(refreshTokenService).revoke("some-refresh-token");
     }
 
     private User savedUser(String email) {

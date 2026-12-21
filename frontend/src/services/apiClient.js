@@ -1,5 +1,5 @@
 
-import { getToken } from "./session";
+import { getSession, getToken, setSession } from "./session";
 
 export const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
@@ -56,47 +56,140 @@ export async function handleResponse(response, action = "Request") {
     return response.json();
 }
 
-// Called when the server rejects our token (expired or invalid), so the app
-// can send the person back to the login screen.
+// Called when the session is really over (the refresh token was rejected
+// too), so the app can send the person back to the login screen.
 let unauthorizedHandler = null;
 
 export function setUnauthorizedHandler(handler) {
     unauthorizedHandler = handler;
 }
 
-// Logging in and registering are the only calls made without a token. A 401
-// there just means a wrong password, not an ended session.
+// These calls are made without a token, and a 401 from them never means
+// "your session ended" (a wrong password, for example).
 function isAuthEndpoint(endpoint) {
-    return endpoint === "/auth/login" || endpoint === "/auth/register";
+    return (
+        endpoint === "/auth/login" ||
+        endpoint === "/auth/register" ||
+        endpoint === "/auth/refresh" ||
+        endpoint === "/auth/logout"
+    );
 }
 
-export async function request(endpoint, options = {}) {
-    const token = isAuthEndpoint(endpoint) ? null : getToken();
+const CONNECTION_ERROR =
+    "Could not connect to the server. Please check that the backend is running.";
 
+async function send(endpoint, options, token) {
     const headers = { ...(options.headers || {}) };
 
     if (token) {
         headers.Authorization = `Bearer ${token}`;
     }
 
-    let response;
-
     try {
-        response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        return await fetch(`${API_BASE_URL}${endpoint}`, {
             ...options,
             headers,
         });
     } catch {
-        throw new Error(
-            "Could not connect to the server. Please check that the backend is running."
+        throw new Error(CONNECTION_ERROR);
+    }
+}
+
+// Several requests can fail at once when the access token expires. They share
+// one refresh call instead of each using up the (single-use) refresh token.
+let refreshInFlight = null;
+
+// Resolves true when a newer access token is available, false when the
+// session is over. It rejects when the server could not be reached or had a
+// problem, because that should not log anyone out.
+function renewSession(failedToken) {
+    const current = getSession();
+
+    if (!current) {
+        return Promise.resolve(false);
+    }
+
+    // Another request or another tab already renewed it.
+    if (current.token !== failedToken) {
+        return Promise.resolve(true);
+    }
+
+    if (!current.refreshToken) {
+        return Promise.resolve(false);
+    }
+
+    if (!refreshInFlight) {
+        refreshInFlight = refreshWith(current.refreshToken).finally(() => {
+            refreshInFlight = null;
+        });
+    }
+
+    return refreshInFlight;
+}
+
+async function refreshWith(refreshToken) {
+    const response = await send(
+        "/auth/refresh",
+        jsonRequest("POST", { refreshToken }),
+        null
+    );
+
+    if (response.ok) {
+        const data = await response.json();
+
+        setSession({
+            token: data.token,
+            refreshToken: data.refreshToken,
+            email: data.email,
+        });
+
+        return true;
+    }
+
+    if (response.status === 400 || response.status === 401) {
+        // Another tab may have used this refresh token a moment ago and saved
+        // the new tokens. If so, the session is still alive.
+        const latest = getSession();
+
+        return Boolean(
+            latest &&
+                latest.refreshToken &&
+                latest.refreshToken !== refreshToken
         );
     }
 
-    if (
-        response.status === 401 &&
-        !isAuthEndpoint(endpoint) &&
-        unauthorizedHandler
-    ) {
+    throw new Error("Could not renew your session. Please try again.");
+}
+
+export async function request(endpoint, options = {}) {
+    if (isAuthEndpoint(endpoint)) {
+        return send(endpoint, options, null);
+    }
+
+    const token = getToken();
+
+    let response = await send(endpoint, options, token);
+
+    if (response.status !== 401) {
+        return response;
+    }
+
+    // The access token was rejected. Try once to renew it and repeat the call.
+    const renewed = await renewSession(token);
+
+    if (renewed) {
+        const newToken = getToken();
+
+        response = await send(endpoint, options, newToken);
+
+        if (response.status === 401 && unauthorizedHandler) {
+            unauthorizedHandler(newToken);
+        }
+
+        return response;
+    }
+
+    if (unauthorizedHandler) {
         unauthorizedHandler(token);
     }
 

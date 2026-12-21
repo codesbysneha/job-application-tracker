@@ -2,10 +2,14 @@ package com.sneha.jobapplicationtracker.controller;
 
 import com.sneha.jobapplicationtracker.dto.AuthResponse;
 import com.sneha.jobapplicationtracker.dto.LoginRequest;
+import com.sneha.jobapplicationtracker.dto.RefreshRequest;
 import com.sneha.jobapplicationtracker.dto.RegisterRequest;
+import com.sneha.jobapplicationtracker.exception.AuthenticationFailedException;
+import com.sneha.jobapplicationtracker.security.AuthRateLimiter;
 import com.sneha.jobapplicationtracker.security.AuthenticatedUser;
 import com.sneha.jobapplicationtracker.service.AuthService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -25,15 +29,20 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final AuthRateLimiter rateLimiter;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, AuthRateLimiter rateLimiter) {
         this.authService = authService;
+        this.rateLimiter = rateLimiter;
     }
 
     // REGISTER
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(
-            @Valid @RequestBody RegisterRequest request) {
+            @Valid @RequestBody RegisterRequest request,
+            HttpServletRequest http) {
+
+        rateLimiter.checkRequest(http.getRemoteAddr());
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -43,9 +52,44 @@ public class AuthController {
     // LOGIN
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
-            @Valid @RequestBody LoginRequest request) {
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest http) {
 
-        return ResponseEntity.ok(authService.login(request));
+        String ip = http.getRemoteAddr();
+
+        rateLimiter.checkRequest(ip);
+        rateLimiter.checkLoginAllowed(ip, request.email());
+
+        try {
+            AuthResponse response = authService.login(request);
+
+            rateLimiter.clearLoginFailures(ip, request.email());
+
+            return ResponseEntity.ok(response);
+        } catch (AuthenticationFailedException exception) {
+            rateLimiter.recordLoginFailure(ip, request.email());
+
+            throw exception;
+        }
+    }
+
+    // RENEW THE SESSION (the refresh token is single-use)
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponse> refresh(
+            @Valid @RequestBody RefreshRequest request,
+            HttpServletRequest http) {
+
+        rateLimiter.checkRequest(http.getRemoteAddr());
+
+        return ResponseEntity.ok(authService.refresh(request.refreshToken()));
+    }
+
+    // LOG OUT (ends the session behind the refresh token)
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) {
+        authService.logout(request.refreshToken());
+
+        return ResponseEntity.noContent().build();
     }
 
     // WHO AM I (needs a valid token)

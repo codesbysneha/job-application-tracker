@@ -135,6 +135,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(error);
     }
 
+    // HANDLE TOO MANY LOGIN / REGISTRATION ATTEMPTS
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<Map<String, String>> handleTooManyRequests(
+            TooManyRequestsException exception) {
+
+        Map<String, String> error = new LinkedHashMap<>();
+        error.put("error", exception.getMessage());
+
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After",
+                        String.valueOf(exception.getRetryAfterSeconds()))
+                .body(error);
+    }
+
     // HANDLE UNEXPECTED ERRORS
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneralException(

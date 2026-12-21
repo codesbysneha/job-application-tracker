@@ -1,9 +1,13 @@
+
 package com.sneha.jobapplicationtracker.security;
 
 import com.jayway.jsonpath.JsonPath;
 
 import com.sneha.jobapplicationtracker.entity.User;
 import com.sneha.jobapplicationtracker.repository.UserRepository;
+import com.sneha.jobapplicationtracker.repository.RefreshTokenRepository;
+
+import jakarta.persistence.EntityManager;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +49,12 @@ class AuthSecurityIntegrationTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Value("${app.jwt.secret}")
     private String secret;
@@ -154,9 +164,20 @@ class AuthSecurityIntegrationTest {
         String email = "deleted@example.com";
         String token = registerAndGetToken(email);
 
-        userRepository.delete(userRepository.findByEmail(email).orElseThrow());
+        User user = userRepository.findByEmail(email).orElseThrow();
+        Long userId = user.getId();
+
+        // Delete the user's dependent refresh tokens first.
+        refreshTokenRepository.deleteAllForUser(userId);
+
+        // Clear previously managed entities from the persistence context.
+        entityManager.clear();
+
+        // Delete the user and flush the deletion to the database.
+        userRepository.deleteById(userId);
         userRepository.flush();
 
+        // The old access token must no longer authenticate the deleted user.
         mockMvc.perform(get("/api/applications")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized());

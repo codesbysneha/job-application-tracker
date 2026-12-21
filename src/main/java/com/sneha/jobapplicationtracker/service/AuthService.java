@@ -31,6 +31,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
 
     // Used to spend the same time on unknown emails as on known ones.
     private final String dummyHash;
@@ -38,11 +39,13 @@ public class AuthService {
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService) {
+            JwtService jwtService,
+            RefreshTokenService refreshTokenService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
         this.dummyHash = passwordEncoder.encode("not-a-real-password-for-timing");
     }
 
@@ -74,10 +77,11 @@ public class AuthService {
             );
         }
 
-        return toResponse(user);
+        return toResponse(user, refreshTokenService.issue(user));
     }
 
-    @Transactional(readOnly = true)
+    // Not read-only: logging in stores a new refresh token.
+    @Transactional
     public AuthResponse login(LoginRequest request) {
 
         String email = normalizeEmail(request.email());
@@ -98,15 +102,32 @@ public class AuthService {
             throw new AuthenticationFailedException(INVALID_LOGIN);
         }
 
-        return toResponse(user);
+        return toResponse(user, refreshTokenService.issue(user));
     }
 
-    private AuthResponse toResponse(User user) {
+    // Trades a refresh token for a new access token and a new refresh token.
+    // It must not roll back when it fails: a replayed token ends every
+    // session, and that change has to be saved.
+    @Transactional(noRollbackFor = AuthenticationFailedException.class)
+    public AuthResponse refresh(String refreshToken) {
+        RefreshTokenService.Rotation rotation =
+                refreshTokenService.rotate(refreshToken);
+
+        return toResponse(rotation.user(), rotation.refreshToken());
+    }
+
+    // Ends the session behind this refresh token.
+    public void logout(String refreshToken) {
+        refreshTokenService.revoke(refreshToken);
+    }
+
+    private AuthResponse toResponse(User user, String refreshToken) {
         return new AuthResponse(
                 jwtService.generateToken(user),
                 "Bearer",
                 jwtService.getExpirationSeconds(),
-                user.getEmail()
+                user.getEmail(),
+                refreshToken
         );
     }
 

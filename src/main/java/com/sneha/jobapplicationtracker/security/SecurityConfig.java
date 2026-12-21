@@ -62,8 +62,13 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        // Refresh and logout are open because the access token
+                        // may already be expired; the refresh token is the proof.
                         .requestMatchers(HttpMethod.POST,
-                                "/api/auth/register", "/api/auth/login").permitAll()
+                                "/api/auth/register",
+                                "/api/auth/login",
+                                "/api/auth/refresh",
+                                "/api/auth/logout").permitAll()
                         // API documentation (turn this off before deployment).
                         .requestMatchers(
                                 "/swagger-ui.html",

@@ -4,6 +4,7 @@ import App from "./App";
 import AuthScreen from "./components/AuthScreen";
 
 import { clearSession, getSession } from "./services/session";
+import { logout } from "./services/authService";
 import { setUnauthorizedHandler } from "./services/apiClient";
 
 // Shows the login screen until there is a session, then the app.
@@ -12,7 +13,8 @@ export default function Root() {
     const [notice, setNotice] = useState("");
 
     const handleLogout = useCallback(() => {
-        clearSession();
+        // Ends the session on this device and on the server.
+        logout();
         setNotice("");
         setSession(null);
     }, []);
