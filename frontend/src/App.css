@@ -2755,3 +2755,73 @@ body {
     min-height: 44px;
   }
 }
+
+
+/* =========================
+   LOGGED-IN USER (sidebar footer)
+========================= */
+
+.sidebar-footer {
+  min-width: 0;
+}
+
+.sidebar-footer .profile-details {
+  min-width: 0;
+  flex: 1;
+}
+
+.sidebar-footer .profile-details strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logout-link {
+  margin-top: 3px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.logout-link:focus-visible,
+.logout-icon:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* The icon-only button is for the collapsed sidebar, where the text is hidden. */
+.logout-icon {
+  display: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.logout-icon:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.sidebar.is-collapsed .sidebar-footer {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sidebar.is-collapsed .logout-icon {
+  display: grid;
+}
+
+@media (max-width: 760px) {
+  .sidebar.is-collapsed .logout-icon {
+    display: none;
+  }
+}

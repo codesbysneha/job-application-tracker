@@ -8,7 +8,12 @@ const navigationItems = [
     { id: "analytics", label: "Analytics", icon: "▧" },
 ];
 
-export default function Sidebar({ activeSection, onNavigate }) {
+export default function Sidebar({
+    activeSection,
+    onNavigate,
+    userEmail,
+    onLogout,
+}) {
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isMobileOpen, setIsMobileOpen] = useState(false);
 
@@ -164,12 +169,43 @@ export default function Sidebar({ activeSection, onNavigate }) {
                 </nav>
 
                 <div className="sidebar-footer">
-                    <div className="profile-avatar">S</div>
+                    <div className="profile-avatar" aria-hidden="true">
+                        {(userEmail || "?").charAt(0).toUpperCase()}
+                    </div>
 
                     <div className="profile-details">
-                        <strong>My Workspace</strong>
-                        <span>Personal tracker</span>
+                        <strong title={userEmail}>{userEmail}</strong>
+                        <button
+                            type="button"
+                            className="logout-link"
+                            onClick={onLogout}
+                        >
+                            Log out
+                        </button>
                     </div>
+
+                    <button
+                        type="button"
+                        className="logout-icon"
+                        onClick={onLogout}
+                        aria-label="Log out"
+                        title="Log out"
+                    >
+                        <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                    </button>
                 </div>
             </aside>
         </>

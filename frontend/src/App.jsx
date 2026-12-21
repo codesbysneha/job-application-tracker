@@ -60,7 +60,7 @@ const isInterviewEligible = (application) =>
         normalizeApplicationStatus(application?.status)
     );
 
-export default function App() {
+export default function App({ userEmail, onLogout }) {
     const [applications, setApplications] = useState([]);
     const [interviews, setInterviews] = useState([]);
     const [analytics, setAnalytics] = useState(null);
@@ -910,6 +910,8 @@ export default function App() {
             <Sidebar
                 activeSection={activeSection}
                 onNavigate={handleNavigate}
+                userEmail={userEmail}
+                onLogout={onLogout}
             />
 
             <main className="main-content">
