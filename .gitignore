@@ -48,3 +48,7 @@ application-local.properties
 Thumbs.db
 
 *.backup
+# Local database schema snapshots
+/schema-current.sql
+/schema-flyway-app-only.sql
+/schema-flyway-test.sql
