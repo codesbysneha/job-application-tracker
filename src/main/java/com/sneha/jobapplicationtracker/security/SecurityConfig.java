@@ -1,3 +1,4 @@
+
 package com.sneha.jobapplicationtracker.security;
 
 import com.sneha.jobapplicationtracker.repository.UserRepository;
@@ -51,17 +52,17 @@ public class SecurityConfig {
             UserRepository userRepository) throws Exception {
 
         http
-                // No cookies or sessions are used, so CSRF protection is not needed.
                 .csrf(csrf -> csrf.disable())
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .logout(logout -> logout.disable())
-                // Uses the CORS settings the app already has.
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        // Public health check for deployment monitoring.
+                        .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         // Refresh and logout are open because the access token
                         // may already be expired; the refresh token is the proof.
                         .requestMatchers(HttpMethod.POST,
@@ -69,7 +70,7 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/refresh",
                                 "/api/auth/logout").permitAll()
-                        // API documentation (turn this off before deployment).
+                        // API documentation (disabled in production).
                         .requestMatchers(
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
