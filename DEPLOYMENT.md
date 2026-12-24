@@ -3,7 +3,14 @@
 ## 0. Before anything
 - Never commit secrets. All values below are typed into the hosting dashboards only.
 - Generate a NEW production JWT secret (do not reuse your local one):
-  PowerShell: `[Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }))`
+  PowerShell:
+  ```powershell
+  $bytes = New-Object byte[] 48
+  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  $rng.GetBytes($bytes)
+  [Convert]::ToBase64String($bytes)
+  $rng.Dispose()
+  ```
   (or `openssl rand -base64 48`)
 
 ## 1. Database (Neon, free)
