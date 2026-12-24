@@ -12,6 +12,29 @@ JobTrack lets each user keep a private record of their job applications, see whe
 
 I built it to practise full-stack development: REST APIs, authentication, database migrations, automated testing and deployment.
 
+## Screenshots
+
+### Login
+![JobTrack Login](screenshots/login.png)
+
+### Overview
+![JobTrack Overview](screenshots/overview.png)
+
+### Applications
+![JobTrack Applications](screenshots/applications.png)
+
+### Interviews
+![JobTrack Interviews](screenshots/interviews.png)
+
+### Analytics Overview
+![JobTrack Analytics Overview](screenshots/analytics-overview.png)
+
+### Analytics – Status
+![JobTrack Analytics Status](screenshots/analytics-status.png)
+
+### Analytics – Trends
+![JobTrack Analytics Trends](screenshots/analytics-trends.png)
+
 ## Features
 
 - **Accounts:** register, log in and log out. Every user sees only their own data.
